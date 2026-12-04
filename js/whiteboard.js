@@ -21,6 +21,7 @@ export class Whiteboard {
     this.ctx.lineJoin = 'round';
     this.generation = 0;
     this.speed = 1;
+    this.cursorY = 60;
     this.graph = null;
     this.undoStack = [];
     this.tool = 'pen';
@@ -57,6 +58,7 @@ export class Whiteboard {
   clear() {
     this.generation++;
     this.graph = null;
+    this.cursorY = 60;
     this.paper();
     this.movePen(0, 0, false);
   }
@@ -94,8 +96,11 @@ export class Whiteboard {
   }
 
   async op_title(op, gen) {
-    const end = await this.animateText(op.text, 40, 70, 46, op.color || 'ink', HAND, gen);
-    await this.op_line({ x1: 40, y1: 84, x2: end, y2: 84, color: 'blue', width: 3 }, gen);
+    const c = this.ctx; c.save(); c.font = `46px ${HAND}`;
+    const size = c.measureText(op.text).width > VW - 80 ? 36 : 46; c.restore();
+    const end = await this.animateText(op.text, 40, 70, size, op.color || 'ink', HAND, gen);
+    await this.op_line({ x1: 40, y1: 84, x2: Math.min(end, VW - 40), y2: 84, color: 'blue', width: 3 }, gen);
+    this.cursorY = 120;
   }
 
   op_write(op, gen) { return this.animateText(op.text, op.x, op.y, op.size || 32, op.color, op.mono ? 'ui-monospace, Menlo, monospace' : HAND, gen); }
@@ -203,6 +208,93 @@ export class Whiteboard {
     if (a) await this.animateText(a, x + w + 14, y - h / 2, 30, 'ink', HAND, gen);
     if (hyp) await this.animateText(hyp, x + w / 2 - 110, y - h / 2 - 34, 30, 'blue', HAND, gen);
   }
+
+  /* ----- auto-flow text: blocks stack downward and start a fresh page when full ----- */
+  wrap(text, size, maxW, font = HAND) {
+    const c = this.ctx; c.save(); c.font = `${size}px ${font}`;
+    const lines = [];
+    for (const para of String(text).split('\n')) {
+      let line = '';
+      for (const w of para.split(' ')) {
+        const test = line ? `${line} ${w}` : w;
+        if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+      }
+      lines.push(line);
+    }
+    c.restore();
+    return lines;
+  }
+
+  async ensureRoom(h) {
+    if ((this.cursorY ?? 60) + h > VH - 20) {
+      await this.delay(500); // brief beat, then turn to a fresh page
+      this.paper(); this.graph = null; this.cursorY = 50;
+    }
+    return null;
+  }
+
+  async flowLines(lines, x, size, color, gen, lh = 1.25, font = HAND) {
+    for (const line of lines) {
+      const fresh = await this.ensureRoom(size * lh);
+      if (fresh !== null) gen = fresh;
+      if (!this.alive(gen)) return gen;
+      this.cursorY += size * lh;
+      await this.animateText(line, x, this.cursorY, size, color, font, gen);
+    }
+    return gen;
+  }
+
+  async op_para(op, gen) {
+    const size = op.size || (op.text.length > 260 ? 24 : op.text.length > 140 ? 27 : 30);
+    const x = op.x ?? 50;
+    const lines = this.wrap(op.text, size, op.w || VW - x - 40);
+    gen = await this.flowLines(lines, x, size, op.color, gen);
+    this.cursorY += op.gap ?? 10;
+  }
+
+  async op_formula(op, gen) {
+    const size = op.size || 42;
+    const lines = this.wrap(op.text, size, VW - 120);
+    gen = await this.flowLines(lines, op.x ?? 70, size, op.color || 'ink', gen, 1.3);
+    if (op.box && this.alive(gen)) {
+      const c = this.ctx; c.save(); c.font = `${size}px ${HAND}`; const w = c.measureText(lines[lines.length - 1]).width; c.restore();
+      await this.op_circle({ x: (op.x ?? 70) + w / 2, y: this.cursorY - size * 0.35, r: Math.max(40, w / 2.6), color: op.box === true ? 'orange' : op.box }, gen);
+    }
+    this.cursorY += 8;
+  }
+
+  async op_bullets(op, gen) {
+    const size = op.size || 28;
+    for (const item of op.items) {
+      const lines = this.wrap(item, size, VW - 140);
+      const fresh = await this.ensureRoom(size * 1.3 * lines.length);
+      if (fresh !== null) gen = fresh;
+      if (!this.alive(gen)) return;
+      const c = this.ctx; c.save(); c.fillStyle = this.color(op.color || 'blue');
+      c.beginPath(); c.arc(68, this.cursorY + size * 1.3 - size * 0.3, 5, 0, Math.PI * 2); c.fill(); c.restore();
+      gen = await this.flowLines(lines, 86, size, op.textColor, gen, 1.3);
+      this.cursorY += 4;
+    }
+    this.cursorY += 8;
+  }
+
+  /** A question with lettered choices. highlight = index of the correct choice to mark. */
+  async op_qa(op, gen) {
+    const qSize = op.question.length > 300 ? 23 : op.question.length > 160 ? 26 : 30;
+    gen = await this.flowLines(this.wrap(op.question, qSize, VW - 100), 50, qSize, 'ink', gen);
+    this.cursorY += 10;
+    const cSize = op.choices.some((ch) => ch.length > 60) ? 24 : 28;
+    for (let i = 0; i < op.choices.length; i++) {
+      const letter = 'ABCD'[i];
+      const good = op.highlight === i, bad = op.wrong === i;
+      const lines = this.wrap(`${letter})  ${op.choices[i]}`, cSize, VW - 160);
+      gen = await this.flowLines(lines, 80, cSize, good ? 'green' : bad ? 'red' : 'ink', gen, 1.3);
+      if (good && this.alive(gen)) await this.animateText('✓', 40, this.cursorY, cSize + 6, 'green', HAND, gen);
+    }
+    this.cursorY += 10;
+  }
+
+  op_space(op) { this.cursorY += op.h || 20; }
 
   /* graphs: axes set up a coordinate system that later ops draw into */
   g(gx, gy) { const G = this.graph; return [G.x + ((gx - G.min) / (G.max - G.min)) * G.w, G.y + G.h - ((gy - G.min) / (G.max - G.min)) * G.h]; }

@@ -92,7 +92,9 @@ export class Progress {
   /** Overall picture: practiced skills, grade-level readiness, accuracy, speed. */
   overview() {
     const grade = this.profile?.grade ?? 8;
-    const gradeTopics = TOPICS.filter((t) => t.grade <= grade);
+    const focus = this.focus;
+    const pool = focus ? TOPICS.filter((t) => t.subject === focus) : TOPICS;
+    const gradeTopics = pool.filter((t) => t.grade <= grade);
     const mastered = gradeTopics.filter((t) => this.skill(t.id).mastery >= MASTERY);
     const practiced = TOPICS.filter((t) => this.skill(t.id).n > 0);
     const paces = practiced.map((t) => this.pace(t.id));
@@ -105,22 +107,28 @@ export class Progress {
     let status = 'new';
     if (total >= 3) status = avgDiff > 0.08 ? 'ahead' : avgDiff < -0.08 ? 'behind' : 'on-track';
     const minutes = this.data.sessions.reduce((s, x) => s + x.minutes, 0);
-    return { grade, gradeTopics, mastered, practiced, avgDiff, accuracy, speed, status, total, minutes };
+    return { grade, focus, gradeTopics, mastered, practiced, avgDiff, accuracy, speed, status, total, minutes };
   }
 
+  /** The subject the learner chose to focus on, or null for everything. */
+  get focus() { const f = this.profile?.focus; return f && f !== 'All' ? f : null; }
+
   /**
-   * Choose what to work on next: a skill at or below the learner's grade whose
-   * prerequisites are mastered, preferring the one furthest behind the benchmark.
+   * Choose what to work on next: an unmastered skill whose prerequisites are
+   * in place, in the learner's focus subject, closest to (but not above) their
+   * grade, preferring the one furthest behind the benchmark.
    */
   recommend(excludeId) {
     const grade = this.profile?.grade ?? 8;
-    const unlocked = TOPICS.filter((t) => t.prereqs.every((p) => this.skill(p).mastery >= 0.6));
+    const pool = this.focus ? TOPICS.filter((t) => t.subject === this.focus) : TOPICS;
+    const unlocked = pool.filter((t) => t.prereqs.every((p) => !topicById(p) || this.skill(p).mastery >= 0.6 || topicById(p).grade < grade - 2));
     const candidates = unlocked.filter((t) => t.id !== excludeId && this.skill(t.id).mastery < MASTERY);
-    if (!candidates.length) return unlocked.find((t) => t.id !== excludeId) ?? TOPICS[0];
+    if (!candidates.length) return unlocked.find((t) => t.id !== excludeId) ?? pool[0] ?? TOPICS[0];
+    const distance = (t) => (t.grade <= grade ? grade - t.grade : 10 + (t.grade - grade));
     candidates.sort((a, b) => {
-      const ga = a.grade <= grade ? 0 : 1, gb = b.grade <= grade ? 0 : 1;
-      if (ga !== gb) return ga - gb;
-      return this.pace(a.id).diff - this.pace(b.id).diff || a.grade - b.grade;
+      const da = Math.min(distance(a), 4), db = Math.min(distance(b), 4); // within ~3 grades counts as "at level"
+      if (da !== db) return da - db;
+      return this.pace(a.id).diff - this.pace(b.id).diff || b.grade - a.grade;
     });
     return candidates[0];
   }
