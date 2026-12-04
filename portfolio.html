@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chalkline · Software Development Documentation Portfolio</title>
+  <meta name="description" content="Documentation portfolio for Chalkline, a live tutor that sees the learner's screen, talks with them, and teaches on a whiteboard.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="doc">
+  <div class="doc-toolbar">
+    <a class="btn small" href="index.html">← Home</a>
+    <a class="btn small" href="app.html">Open the app</a>
+    <button class="btn small" onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+
+  <main class="doc-wrap">
+
+    <!-- ============ COVER ============ -->
+    <section class="page cover">
+      <img class="logo" src="assets/favicon.svg" alt="Chalkline logo">
+      <p class="event">Technology Student Association · High School</p>
+      <h1>Software Development</h1>
+      <p style="font-size:1.6rem;margin:6px 0 0"><strong>Chalkline</strong></p>
+      <p style="font-size:1.15rem;color:#4b5563">A live tutor that sees your screen, talks with you, and teaches on its own whiteboard</p>
+      <div class="meta">
+        <div>Team / Chapter ID: <span class="fill-in">&nbsp;</span></div>
+        <div style="margin-top:10px">Conference: <span class="fill-in">&nbsp;</span></div>
+        <div style="margin-top:10px">Competition year: 2026–2027</div>
+      </div>
+      <p style="margin-top:30px;color:#6b7280">Live site: <span class="repo-url">see README</span></p>
+    </section>
+
+    <!-- ============ TOC ============ -->
+    <section class="page toc">
+      <h2>Table of Contents</h2>
+      <ol>
+        <li><a href="#synopsis">Project Synopsis</a></li>
+        <li><a href="#problem">Problem Statement &amp; Audience</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#design">Design: Architecture, Flowchart &amp; Storyboards</a></li>
+        <li><a href="#algorithms">Key Algorithms &amp; Pseudocode</a></li>
+        <li><a href="#development">Development Process &amp; Tools</a></li>
+        <li><a href="#testing">Testing &amp; Results</a></li>
+        <li><a href="#guide">User Guide</a></li>
+        <li><a href="#access">Accessibility, Privacy &amp; Ethics</a></li>
+        <li><a href="#future">Future Improvements</a></li>
+        <li><a href="#plan">Plan of Work Log</a></li>
+        <li><a href="#copyright">Student Copyright Checklist</a></li>
+        <li><a href="#references">References</a></li>
+      </ol>
+    </section>
+
+    <!-- ============ 1 SYNOPSIS ============ -->
+    <section class="page" id="synopsis">
+      <h2>1. Project Synopsis</h2>
+      <p><strong>Chalkline</strong> is a web application that recreates the experience of sitting next to a one-on-one tutor. A learner shares their screen and talks out loud. The tutor follows what they are working on, answers back with a natural speaking voice, and explains ideas visually by writing and drawing on its own whiteboard in real time.</p>
+      <p>Chalkline does not just answer questions. It <strong>adapts</strong>: every problem it creates is matched to the learner's current mastery, hints are given one step at a time, and difficulty rises or falls based on performance. It also <strong>measures progress against where the learner should be</strong>, comparing each skill to a grade-level benchmark and reporting whether they are ahead, on track, or need more practice.</p>
+      <h3>Core features</h3>
+      <table>
+        <tr><th>Feature</th><th>What it does</th></tr>
+        <tr><td>Screen awareness</td><td>Watches the shared screen for activity, reads on-screen text, recognizes topics and specific problems (e.g. <code>3x + 5 = 20</code>), and checks in if the learner seems stuck.</td></tr>
+        <tr><td>Two-way voice</td><td>Continuous speech recognition with live captions, spoken replies, interruption support, and adjustable speed.</td></tr>
+        <tr><td>Live whiteboard</td><td>Animated handwriting, fractions, graphs, plotted functions, triangles, code blocks, and highlights, plus learner drawing tools.</td></tr>
+        <tr><td>Adaptive practice</td><td>Unlimited generated problems across 7 skills and 3 difficulty levels, with answer checking that understands spoken numbers (“negative three fourths”).</td></tr>
+        <tr><td>Progress vs. pace</td><td>Mastery tracking per skill, a chart comparing the learner to a typical-learner curve, grade-level readiness, accuracy, and speed vs. benchmark time.</td></tr>
+      </table>
+      <h3>Technology</h3>
+      <p>HTML5, CSS3, and JavaScript (ES modules), with no build step. Browser APIs used: Screen Capture (<code>getDisplayMedia</code>), Web Speech (recognition and synthesis), Canvas 2D, and Local Storage. Optional on-screen text recognition uses the open-source Tesseract.js library. Hosted free on GitHub Pages.</p>
+      <div style="border:2px dashed #10b981;padding:14px;border-radius:8px;margin-top:20px">
+        <strong>Connection to this year's theme:</strong> <em>Fill in how Chalkline addresses the official TSA Software Development theme for the current competition year (see the event guidelines in the current TSA Competitive Events Guide).</em>
+      </div>
+    </section>
+
+    <!-- ============ 2 PROBLEM ============ -->
+    <section class="page" id="problem">
+      <h2>2. Problem Statement &amp; Audience</h2>
+      <h3>The problem</h3>
+      <p>Research has shown for decades that students who receive one-on-one tutoring perform dramatically better than students taught in a traditional classroom (Bloom, 1984). But private tutoring is expensive and not available to most students, especially at the moment they need it: late at night, stuck on homework, alone.</p>
+      <p>Existing homework-help tools usually have three gaps:</p>
+      <ol>
+        <li><strong>They can't see what you're doing.</strong> The student has to retype the problem and describe where they're stuck.</li>
+        <li><strong>They only give text.</strong> Many concepts (slope, fractions, loops) are far easier to understand when someone draws them out while explaining.</li>
+        <li><strong>They don't know where you stand.</strong> A student rarely knows if they're keeping up with their grade level or falling behind until a test.</li>
+      </ol>
+      <h3>Our solution</h3>
+      <p>Chalkline combines screen awareness, natural conversation, a live whiteboard, and progress tracking into one free website that works without an account.</p>
+      <h3>Target audience</h3>
+      <ul>
+        <li>Middle and high school students (grades 5–12) doing math and introductory computer science homework.</li>
+        <li>Students who learn better by listening and watching than by reading.</li>
+        <li>Teachers and parents who want a simple, private view of a student's progress (exportable report).</li>
+      </ul>
+    </section>
+
+    <!-- ============ 3 REQUIREMENTS ============ -->
+    <section class="page" id="requirements">
+      <h2>3. Requirements</h2>
+      <h3>Functional requirements</h3>
+      <table>
+        <tr><th>ID</th><th>Requirement</th><th>Status</th></tr>
+        <tr><td>F1</td><td>The learner can share a screen, window, or tab, and stop sharing at any time.</td><td>Done</td></tr>
+        <tr><td>F2</td><td>The tutor detects activity and inactivity on the shared screen.</td><td>Done</td></tr>
+        <tr><td>F3</td><td>The tutor reads text on screen and recognizes supported topics and problems.</td><td>Done</td></tr>
+        <tr><td>F4</td><td>The learner can talk to the tutor; speech is transcribed live.</td><td>Done</td></tr>
+        <tr><td>F5</td><td>The tutor replies with synthesized speech and on-screen captions.</td><td>Done</td></tr>
+        <tr><td>F6</td><td>The learner can interrupt the tutor; it stops and listens.</td><td>Done</td></tr>
+        <tr><td>F7</td><td>The tutor teaches lessons by drawing on a whiteboard in sync with speech.</td><td>Done</td></tr>
+        <tr><td>F8</td><td>The learner can draw, highlight, erase, undo, clear, and save the board.</td><td>Done</td></tr>
+        <tr><td>F9</td><td>The tutor generates practice problems at three difficulty levels.</td><td>Done</td></tr>
+        <tr><td>F10</td><td>Answers are checked from typed or spoken input, including number words and fractions.</td><td>Done</td></tr>
+        <tr><td>F11</td><td>Hints are revealed progressively; full worked solutions are drawn on request.</td><td>Done</td></tr>
+        <tr><td>F12</td><td>Mastery is tracked per skill and compared with a grade-level benchmark.</td><td>Done</td></tr>
+        <tr><td>F13</td><td>The tutor recommends the next skill based on prerequisites and pace.</td><td>Done</td></tr>
+        <tr><td>F14</td><td>Progress can be exported as a file or reset.</td><td>Done</td></tr>
+      </table>
+      <h3>Non-functional requirements</h3>
+      <ul>
+        <li><strong>Privacy:</strong> screen frames, audio, and progress stay on the learner's device.</li>
+        <li><strong>Accessibility:</strong> keyboard shortcuts, captions, typed input alternative, reduced-motion support, visible focus, labelled controls.</li>
+        <li><strong>Performance:</strong> screen analysis runs on 64×36 thumbnails every 1.5 s; text recognition runs at most every 7 s and only when the screen has changed.</li>
+        <li><strong>Portability:</strong> runs in any modern desktop browser; no installation, account, or server.</li>
+        <li><strong>Maintainability:</strong> each part is its own module with a single job.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 4 DESIGN ============ -->
+    <section class="page" id="design">
+      <h2>4. Design</h2>
+      <h3>4.1 Architecture</h3>
+      <p>Chalkline is built from six JavaScript modules. <code>app.js</code> connects them; the tutor engine never touches the page directly, which keeps the logic testable.</p>
+      <div class="arch">
+        <div><b>screen.js</b>Screen capture, activity detection, text reading</div>
+        <div><b>voice.js</b>Speech recognition and speech synthesis</div>
+        <div><b>whiteboard.js</b>Animated drawing engine and learner tools</div>
+        <div><b>tutor.js</b>Conversation engine: intents, lessons, hints, adaptivity</div>
+        <div><b>curriculum.js</b>Skills: lessons, problem generators, checkers, solutions</div>
+        <div><b>progress.js</b>Mastery model, pace benchmark, recommendations</div>
+      </div>
+      <p style="text-align:center"><code>app.js</code> (user interface &amp; wiring) ⇄ all modules · <code>index.html</code>, <code>app.html</code>, <code>portfolio.html</code> · <code>css/style.css</code></p>
+
+      <h3>4.2 Tutor conversation flowchart</h3>
+      <div class="flow">
+        <div class="node start">Learner speaks or types</div><div class="arrow"></div>
+        <div class="node">Stop current speech &amp; drawing (interruption)</div><div class="arrow"></div>
+        <div class="node decision">Is there a pending offer? → “yes” runs it, “no” cancels</div><div class="arrow"></div>
+        <div class="node decision">Control command? (repeat, slower, faster, clear, progress, look at screen)</div><div class="arrow"></div>
+        <div class="node decision">Practicing a problem? → hint / solution / check answer</div><div class="arrow"></div>
+        <div class="node decision">Topic mentioned? → teach lesson or give problem on that topic</div><div class="arrow"></div>
+        <div class="node">Otherwise: small talk or friendly help message</div><div class="arrow"></div>
+        <div class="node start">Speak + draw response, update progress dashboard</div>
+      </div>
+    </section>
+
+    <section class="page">
+      <h3>4.3 Answer &amp; adaptivity flowchart</h3>
+      <div class="flow">
+        <div class="node start">Answer received</div><div class="arrow"></div>
+        <div class="node">First attempt? → update mastery (Bayesian Knowledge Tracing)</div><div class="arrow"></div>
+        <div class="node decision">Correct?</div><div class="arrow"></div>
+        <div class="node"><b>Yes:</b> praise → mastered (≥ 80%, 3-streak)? → recommend next skill, else offer harder problem</div><div class="arrow"></div>
+        <div class="node"><b>No:</b> 2 wrong in a row? → offer a worked solution, else give next hint</div>
+      </div>
+      <h3>4.4 Storyboards</h3>
+      <div class="storyboard">
+        <div class="frame"><div class="scr"><span>screen</span><span class="hot">welcome dialog</span><span>progress</span></div><b>1. Welcome.</b> Learner enters an optional nickname and their grade. Grade sets the expected pace.</div>
+        <div class="frame"><div class="scr"><span class="hot">screen shared</span><span>board</span><span>progress</span></div><b>2. Share &amp; talk.</b> Learner shares homework and turns on the mic. The tutor greets them and suggests a skill.</div>
+        <div class="frame"><div class="scr"><span>chat</span><span class="hot">lesson drawing</span><span>progress</span></div><b>3. Lesson.</b> The tutor explains while drawing, step by step. Captions appear below the board.</div>
+        <div class="frame"><div class="scr"><span>chat</span><span class="hot">problem + hints</span><span>progress</span></div><b>4. Practice.</b> The learner answers out loud. Wrong answers get a hint; right answers raise difficulty.</div>
+        <div class="frame"><div class="scr"><span class="hot">“I see 3x+5=20”</span><span>board</span><span>progress</span></div><b>5. Screen help.</b> The tutor spots a problem on screen and offers to walk through it on the board.</div>
+        <div class="frame"><div class="scr"><span>chat</span><span>board</span><span class="hot">pace chart</span></div><b>6. Progress.</b> “How am I doing?” The tutor reports accuracy, readiness, and pace vs. a typical learner.</div>
+      </div>
+      <h3>4.5 Data model (saved in the browser)</h3>
+<pre>{
+  profile:  { name, grade },
+  skills:   { [skillId]: { mastery, n, correct, streak, wrongStreak, history[] } },
+  attempts: [ { topic, correct, seconds, hints, level, ts } ],
+  sessions: [ { ts, minutes } ]
+}</pre>
+    </section>
+
+    <!-- ============ 5 ALGORITHMS ============ -->
+    <section class="page" id="algorithms">
+      <h2>5. Key Algorithms &amp; Pseudocode</h2>
+      <h3>5.1 Mastery: Bayesian Knowledge Tracing</h3>
+      <p>Each skill keeps a probability that the learner has mastered it. After every first attempt, we update it with Bayes' rule, accounting for lucky guesses and careless slips, then add a chance that the learner just learned it (Corbett &amp; Anderson, 1995).</p>
+<pre>P_INIT = 0.20   P_LEARN = 0.15   P_SLIP = 0.10   P_GUESS = 0.12
+
+function record(skill, correct, hintsUsed):
+    success = correct AND hintsUsed &lt; 2
+    p = skill.mastery
+    if success:  post = p(1−SLIP) / ( p(1−SLIP) + (1−p)GUESS )
+    else:        post = p·SLIP   / ( p·SLIP   + (1−p)(1−GUESS) )
+    skill.mastery = post + (1 − post) · LEARN</pre>
+      <h3>5.2 Pace benchmark (“where you should be”)</h3>
+      <p>A reference curve models a typical student who reaches the 80% mastery goal after about seven problems. The learner's mastery after <em>n</em> problems is compared to the curve at <em>n</em>.</p>
+<pre>expected(n) = 1 − (1 − 0.20) · 0.82ⁿ
+diff = mastery − expected(n)
+status = "ahead" if diff &gt; 0.08,  "behind" if diff &lt; −0.08,  else "on track"
+readiness = skills at or below learner's grade with mastery ≥ 0.80</pre>
+      <h3>5.3 Adaptive difficulty &amp; recommendation</h3>
+<pre>level = 1 if mastery &lt; 0.45,  2 if mastery &lt; 0.75,  else 3
+recommend():
+    unlocked = skills whose prerequisites have mastery ≥ 0.6
+    choose unmastered skill, preferring (a) grade ≤ learner grade,
+    then (b) the one furthest behind the benchmark</pre>
+      <h3>5.4 Screen activity detection</h3>
+<pre>every 1.5 s:
+    thumb = shrink frame to 64×36 grayscale
+    changed = count pixels where |thumb − previous| &gt; 18
+    if changed / total &gt; 0.4%:  lastChange = now
+    else if now − lastChange &gt; 75 s:  tutor.checkIn()   // learner may be stuck
+    if screen changed and settled and 7 s since last read:  readText()</pre>
+      <h3>5.5 Understanding spoken answers</h3>
+      <p>Speech recognition returns words, not digits. A converter turns phrases like <em>“negative three fourths”</em> into <code>-3/4</code> and <em>“x equals twenty five”</em> into <code>x equals 25</code> before checking. Fractions are compared by value, so <code>2/4</code> is accepted for <code>1/2</code> with a reminder to simplify.</p>
+    </section>
+
+    <!-- ============ 6 DEVELOPMENT ============ -->
+    <section class="page" id="development">
+      <h2>6. Development Process &amp; Tools</h2>
+      <h3>Method</h3>
+      <p>We used an iterative process: plan → build a small working piece → test it in the browser → improve. Each module was built and tested separately before being connected.</p>
+      <ol>
+        <li><strong>Research &amp; planning:</strong> studied how tutors teach, picked skills, and sketched storyboards.</li>
+        <li><strong>Curriculum engine:</strong> wrote problem generators and checkers, then tested thousands of generated problems automatically.</li>
+        <li><strong>Whiteboard:</strong> built a drawing engine with a virtual coordinate system so lessons look the same at any size.</li>
+        <li><strong>Voice:</strong> added recognition and speech, then handled browser quirks (restarting after silence, splitting long speech, interruptions).</li>
+        <li><strong>Screen:</strong> added capture, activity detection, and on-screen text reading.</li>
+        <li><strong>Progress:</strong> implemented the mastery model, pace benchmark, chart, and recommendations.</li>
+        <li><strong>Polish:</strong> accessibility, responsive layout, landing page, and documentation.</li>
+      </ol>
+      <h3>Tools</h3>
+      <table>
+        <tr><th>Tool</th><th>Use</th></tr>
+        <tr><td>Visual Studio Code</td><td>Code editor (workspace settings and recommended extensions included in <code>.vscode/</code>)</td></tr>
+        <tr><td>Live Server (VS Code extension)</td><td>Local testing with automatic reload</td></tr>
+        <tr><td>Git &amp; GitHub</td><td>Version control and source hosting</td></tr>
+        <tr><td>GitHub Pages</td><td>Free public hosting of the live site</td></tr>
+        <tr><td>Chrome DevTools</td><td>Debugging, performance, and accessibility checks</td></tr>
+        <tr><td>Node.js</td><td>Automated tests of the curriculum module</td></tr>
+      </table>
+      <h3>Project structure</h3>
+<pre>index.html          landing page
+app.html            tutoring studio
+portfolio.html      this documentation
+css/style.css       all styles
+js/app.js           user interface wiring
+js/tutor.js         conversation engine
+js/curriculum.js    skills, problems, lessons
+js/progress.js      mastery &amp; pace tracking
+js/whiteboard.js    drawing engine
+js/voice.js         speech in and out
+js/screen.js        screen watching &amp; reading
+tests/curriculum.test.mjs   automated tests
+assets/favicon.svg  logo</pre>
+    </section>
+
+    <!-- ============ 7 TESTING ============ -->
+    <section class="page" id="testing">
+      <h2>7. Testing &amp; Results</h2>
+      <h3>Automated tests (<code>tests/curriculum.test.mjs</code>)</h3>
+      <p>Run with <code>node tests/curriculum.test.mjs</code>. For every skill and every difficulty level, 200 problems are generated (4,200 total). Each one's own correct answer is fed back into its checker, and hints and worked solutions are generated to make sure none of them crash.</p>
+      <table>
+        <tr><th>#</th><th>Test</th><th>Expected</th><th>Result</th></tr>
+        <tr><td>T1</td><td>4,200 generated problems checked against their own answers</td><td>All marked correct</td><td>Pass</td></tr>
+        <tr><td>T2</td><td>Spoken numbers: “negative three over four”</td><td><code>-3/4</code></td><td>Pass</td></tr>
+        <tr><td>T3</td><td>Spoken numbers: “x equals twenty five”</td><td>25</td><td>Pass</td></tr>
+        <tr><td>T4</td><td>Screen text “Solve 3x + 5 = 20”</td><td>Linear problem, x = 5</td><td>Pass</td></tr>
+        <tr><td>T5</td><td>Screen text “x^2 + 5x + 6 = 0”</td><td>Roots −2 and −3</td><td>Pass</td></tr>
+        <tr><td>T6</td><td>Screen text “1/2 + 1/3”</td><td>5/6</td><td>Pass</td></tr>
+        <tr><td>T7</td><td>Topic detection: “find the slope of the line”</td><td>Slope</td><td>Pass</td></tr>
+        <tr><td>T8</td><td>Unsimplified fraction (e.g. 2/4 for 1/2)</td><td>Correct + simplify reminder</td><td>Pass</td></tr>
+      </table>
+      <h3>Manual browser tests</h3>
+      <table>
+        <tr><th>#</th><th>Scenario</th><th>Expected</th><th>Result</th></tr>
+        <tr><td>M1</td><td>First visit</td><td>Welcome dialog; greeting and suggested skill</td><td>Pass</td></tr>
+        <tr><td>M2</td><td>Say “yes” to lesson offer</td><td>Lesson drawn step by step with captions</td><td>Pass</td></tr>
+        <tr><td>M3</td><td>Wrong answer, then “hint”</td><td>Encouragement + progressive hints</td><td>Pass</td></tr>
+        <tr><td>M4</td><td>“Show me the solution”</td><td>Worked solution drawn; offers similar problem</td><td>Pass</td></tr>
+        <tr><td>M5</td><td>Answer “five eighths” to 5/8</td><td>Marked correct; dashboard updates</td><td>Pass</td></tr>
+        <tr><td>M6</td><td>“Give me a slope problem” while on another skill</td><td>Switches to slope problem</td><td>Pass</td></tr>
+        <tr><td>M7</td><td>“How am I doing?”</td><td>Accuracy, readiness, pace, recommendation</td><td>Pass</td></tr>
+        <tr><td>M8</td><td>Unrecognized input</td><td>Friendly help message</td><td>Pass</td></tr>
+        <tr><td>M9</td><td>Lessons for all 7 skills</td><td>Draw without overlap or console errors</td><td>Pass</td></tr>
+        <tr><td>M10</td><td>Learner talks while tutor is speaking</td><td>Tutor stops and responds</td><td><span class="fill-in">&nbsp;</span></td></tr>
+        <tr><td>M11</td><td>Share a screen showing a supported equation</td><td>Tutor offers to walk through it</td><td><span class="fill-in">&nbsp;</span></td></tr>
+        <tr><td>M12</td><td>Stay idle 75 s while sharing</td><td>Tutor checks in</td><td><span class="fill-in">&nbsp;</span></td></tr>
+      </table>
+      <h3>Bugs found and fixed</h3>
+      <ul>
+        <li>Lesson labels overlapped on the fractions board → moved the second column right.</li>
+        <li>Tutor kept talking through the rest of a lesson after being interrupted → added an interruption counter that cancels stale speech, drawing, and offers.</li>
+        <li>Some browsers never fire the “speech finished” event → added a timed safety net.</li>
+        <li>Speech recognition stops after silence → automatically restarts while the mic is on.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 8 USER GUIDE ============ -->
+    <section class="page" id="guide">
+      <h2>8. User Guide</h2>
+      <h3>Getting started</h3>
+      <ol>
+        <li>Open the site in <strong>Chrome or Edge on a desktop or laptop</strong> (best voice support). Click <em>Open the studio</em>.</li>
+        <li>Enter a nickname (optional) and your grade, then click <em>Start session</em>.</li>
+        <li>Click <strong>Share screen</strong> and choose the window or tab with your homework.</li>
+        <li>Click <strong>Start talking</strong> and allow the microphone. Or just type in the box.</li>
+      </ol>
+      <h3>Things you can say</h3>
+      <table>
+        <tr><th>Say…</th><th>The tutor will…</th></tr>
+        <tr><td>“Teach me slope” / “Explain binary”</td><td>Give a whiteboard lesson</td></tr>
+        <tr><td>“Give me a problem” / “Another one”</td><td>Create a problem at your level</td></tr>
+        <tr><td>“The answer is negative two” / “3/4”</td><td>Check your answer</td></tr>
+        <tr><td>“Hint” / “I'm stuck”</td><td>Give the next hint</td></tr>
+        <tr><td>“Show me the solution”</td><td>Draw the full worked solution</td></tr>
+        <tr><td>“Look at my screen”</td><td>Read your screen and offer help</td></tr>
+        <tr><td>“How am I doing?”</td><td>Report progress and pace</td></tr>
+        <tr><td>“Slow down” / “Faster” / “Repeat that”</td><td>Adjust or repeat speech</td></tr>
+        <tr><td>“Stop”</td><td>Stop talking</td></tr>
+      </table>
+      <h3>Keyboard shortcuts</h3>
+      <p><kbd>M</kbd> mic on/off · <kbd>S</kbd> share screen · <kbd>H</kbd> hint · <kbd>Esc</kbd> stop speech · <kbd>Ctrl/⌘ + Z</kbd> undo drawing</p>
+      <h3>Troubleshooting</h3>
+      <ul>
+        <li><strong>Mic doesn't work:</strong> click the lock icon in the address bar and allow the microphone. Firefox doesn't support speech recognition; type instead.</li>
+        <li><strong>Tutor hears itself:</strong> use headphones, or leave “Let me interrupt” off in Settings (default).</li>
+        <li><strong>Screen reading is slow the first time:</strong> the text reader downloads once (a few MB), then is fast.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 9 ACCESSIBILITY ============ -->
+    <section class="page" id="access">
+      <h2>9. Accessibility, Privacy &amp; Ethics</h2>
+      <h3>Accessibility</h3>
+      <ul>
+        <li>Every spoken sentence also appears as a caption and in the conversation log (screen-reader live region).</li>
+        <li>Typing works everywhere speaking does; quick-action buttons for common requests.</li>
+        <li>Full keyboard navigation, skip link, visible focus outlines, and labelled controls.</li>
+        <li>Adjustable speaking and drawing speed; respects the system “reduce motion” setting.</li>
+        <li>High-contrast dark interface with a light whiteboard; color is never the only signal (statuses have text labels).</li>
+      </ul>
+      <h3>Privacy</h3>
+      <ul>
+        <li>No accounts, no tracking, no server database.</li>
+        <li>Screen frames are analyzed in the browser and never uploaded.</li>
+        <li>Progress is stored only in the browser's local storage and can be exported or reset by the learner.</li>
+        <li>Screen sharing and microphone always require the learner's permission and can be stopped at any time.</li>
+      </ul>
+      <h3>Ethics &amp; academic honesty</h3>
+      <p>Chalkline is designed to teach, not to do homework for students. It leads with hints, only shows a full solution when asked or after repeated struggle, and immediately follows a worked solution with a similar problem for the student to solve on their own.</p>
+    </section>
+
+    <!-- ============ 10 FUTURE ============ -->
+    <section class="page" id="future">
+      <h2>10. Future Improvements</h2>
+      <ul>
+        <li>More skills: systems of equations, functions, geometry proofs, conditionals, arrays.</li>
+        <li>Teacher dashboard that combines exported progress files for a class.</li>
+        <li>Spaced review: bring back mastered skills after a few days to keep them fresh.</li>
+        <li>Handwriting recognition so learners can answer by writing on the whiteboard.</li>
+        <li>Support for more languages for both speech and lessons.</li>
+        <li>Installable offline version (progressive web app).</li>
+      </ul>
+    </section>
+
+    <!-- ============ 11 PLAN OF WORK ============ -->
+    <section class="page" id="plan">
+      <h2>11. Plan of Work Log</h2>
+      <p class="muted">Record each work session: date, time spent, what was done, and by whom (team member ID).</p>
+      <table>
+        <tr><th style="width:14%">Date</th><th style="width:12%">Time</th><th>Task / Accomplishment</th><th style="width:16%">Member ID</th></tr>
+        <tr><td>&nbsp;</td><td></td><td>Brainstormed ideas; chose live tutor concept</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Research on tutoring effectiveness and browser APIs</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Storyboards, requirements, and architecture</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Curriculum engine and automated tests</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Whiteboard drawing engine</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Voice input and output</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Screen sharing, activity detection, text reading</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Progress model, pace benchmark, dashboard</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Testing, bug fixes, accessibility pass</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td>Landing page, documentation, publishing to GitHub Pages</td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+        <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+      </table>
+    </section>
+
+    <!-- ============ 12 COPYRIGHT ============ -->
+    <section class="page" id="copyright">
+      <h2>12. Student Copyright Checklist</h2>
+      <p>All code in this project was written for this project. Third-party resources are listed below with their licenses. No copyrighted images, audio, or video are used.</p>
+      <table>
+        <tr><th>Resource</th><th>Used for</th><th>Source</th><th>License / permission</th></tr>
+        <tr><td>Tesseract.js v5</td><td>Reading text on the shared screen</td><td>github.com/naptha/tesseract.js</td><td>Apache License 2.0</td></tr>
+        <tr><td>“Caveat” font</td><td>Whiteboard handwriting</td><td>Google Fonts</td><td>SIL Open Font License 1.1</td></tr>
+        <tr><td>“Inter” font</td><td>Interface text</td><td>Google Fonts</td><td>SIL Open Font License 1.1</td></tr>
+        <tr><td>Web Speech, Screen Capture, Canvas APIs</td><td>Voice, screen, drawing</td><td>Built into the web browser</td><td>Web standards; no license needed</td></tr>
+        <tr><td>Emoji icons</td><td>Button icons</td><td>User's operating system font</td><td>Rendered by the system</td></tr>
+        <tr><td>Logo (favicon.svg)</td><td>Branding</td><td>Created for this project</td><td>Original work</td></tr>
+      </table>
+      <ul class="check-list">
+        <li>All sources of information are cited in the References section.</li>
+        <li>All third-party code is open source and used within its license terms.</li>
+        <li>All images and graphics are original or properly licensed.</li>
+        <li>No music, video, or trademarked material is used.</li>
+        <li>The official TSA Student Copyright Checklist form is completed and signed (attach).</li>
+      </ul>
+    </section>
+
+    <!-- ============ 13 REFERENCES ============ -->
+    <section class="page" id="references">
+      <h2>13. References</h2>
+      <ol>
+        <li>Bloom, B. S. (1984). The 2 Sigma Problem: The search for methods of group instruction as effective as one-to-one tutoring. <em>Educational Researcher, 13</em>(6), 4–16.</li>
+        <li>Corbett, A. T., &amp; Anderson, J. R. (1995). Knowledge tracing: Modeling the acquisition of procedural knowledge. <em>User Modeling and User-Adapted Interaction, 4</em>, 253–278.</li>
+        <li>Mozilla Developer Network. Web Speech API. https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API</li>
+        <li>Mozilla Developer Network. Screen Capture API. https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API</li>
+        <li>Mozilla Developer Network. Canvas API. https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API</li>
+        <li>Tesseract.js. https://github.com/naptha/tesseract.js</li>
+        <li>Google Fonts: Caveat and Inter. https://fonts.google.com</li>
+        <li>W3C. Web Content Accessibility Guidelines (WCAG) 2.2. https://www.w3.org/TR/WCAG22/</li>
+        <li>Technology Student Association. High School Competitive Events Guide: Software Development. https://tsaweb.org</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+    // Fill in the live site address on the cover page.
+    document.querySelectorAll('.repo-url').forEach((el) => { el.textContent = location.href.replace(/portfolio\.html.*$/, ''); });
+  </script>
+</body>
+</html>

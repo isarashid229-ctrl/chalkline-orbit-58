@@ -1,0 +1,12 @@
+{
+  "name": "chalkline",
+  "version": "1.0.0",
+  "description": "A live tutor that sees your screen, talks with you, and teaches on its own whiteboard.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node tests/curriculum.test.mjs",
+    "start": "python3 -m http.server 5500"
+  },
+  "license": "MIT"
+}
