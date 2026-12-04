@@ -4,7 +4,7 @@
 
 Share your screen and just talk. Chalkline follows what you're working on, answers out loud, explains ideas step by step on a live whiteboard, adapts problems to your level, and tracks how you're doing compared to where you should be for your grade.
 
-- **Live site:** _(GitHub Pages link — see the repository "About" section)_
+- **Live site:** https://isarashid229-ctrl.github.io/chalkline-orbit-58/
 - **Documentation portfolio:** `portfolio.html` (print to PDF from the page)
 
 ## Features
