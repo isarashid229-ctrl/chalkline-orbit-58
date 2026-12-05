@@ -11,8 +11,13 @@
 //  - A new request replaces the old one; outdated explanations are never resumed.
 
 import { TOPICS, topicById, detectTopic, problemFromText, SUBJECTS, gradeLabel } from './curriculum.js';
-import { reviewEssay, looksLikeEssay } from './subjects/essays.js';
-import { STATUS_LABEL, MASTERY } from './progress.js';
+import { answerMath, soundsLikeMath, sayFormula } from './math/ask.js';
+import { STATUS_LABEL, MASTERY, CONCEPT_NAMES } from './progress.js';
+import { parseMathCommand } from './math/commands.js';
+import { buildQuadraticLesson } from './lessons/graphing.js';
+import { numericMisconception, tip as misconceptionTip, label as misconceptionLabel } from './misconceptions.js';
+import { extractNumbers } from './subjects/parse.js';
+import { speakable } from './math/expr.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const lowerFirst = (s) => (/^(I\b|I'|[A-Z]{2})/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
@@ -44,24 +49,25 @@ const RX = {
   confused: /\b(don'?t (get|understand)|confus|i'?m lost|makes no sense|huh)\b/i,
   next: /\b(next topic|something else|move on|new topic|what should i (do|learn|study|work on)( next)?)\b/i,
   list: /\b(what (can|do) you (teach|know|help|cover)|what subjects|which subjects|list (the )?(topics|subjects|skills)|what topics)\b/i,
-  essay: /\b(review|check|read|look at|grade|feedback|edit)\b.*\b(essay|draft|personal statement|writing)\b/i,
   greet: /^(hi|hello|hey there|hey|good (morning|afternoon|evening)|what'?s up|yo)\b/i,
   thanks: /\b(thank(s| you)|appreciate it|that helped)\b/i,
   clear: /\b(clear|erase|clean|wipe) (the )?board\b/i,
+  skip: /\b(skip( it| this)?|i (don'?t|do not) know|no idea|just tell me|tell me the answer|give up|i give up|show me the answer|what'?s the answer)\b/i,
+  endLesson: /\b(stop|end|quit|exit|leave|cancel) (the )?(lesson|demo|exploration)\b/i,
 };
 
-// Subjects without a full lesson yet: honest, useful study coaching instead.
-const GENERAL = [
-  [/\b(history|historical|civil war|revolution|civilization|government|civics|apush|world war)\b/i, 'history', ['Build a timeline: key events in order, one line each on why it mattered.', 'For every event, ask what caused it and what it changed.', 'Quiz yourself on cause and effect, not just dates.']],
-  [/\b(spanish|french|german|chinese|mandarin|japanese|latin|arabic|korean|italian|conjugat\w*)\b/i, 'languages', ['Study vocabulary in short daily sessions with spaced repetition.', 'Say every new word out loud in a full sentence.', 'Learn verb patterns as groups, not one verb at a time.']],
-  [/\b(economics|econ|supply and demand|inflation|gdp|macroeconomics|microeconomics)\b/i, 'economics', ['Draw the graph every time: most econ ideas are shifts of a curve.', 'Explain each concept with a real example from your life.', 'Practice predicting: if this changes, what happens to price and quantity?']],
-  [/\b(literature|novel|poem|poetry|shakespeare|book report|literary analysis|theme of)\b/i, 'literature', ['Track one idea (a symbol, a character change) as you read.', 'For every claim, find a short quote that proves it.', 'Ask what the author wants you to feel, and how the language does that.']],
-  [/\b(psychology|sociology|philosophy|art history|music theory|geography)\b/i, 'that subject', ['Turn headings into questions and answer them from memory.', 'Teach it out loud as if to a friend; gaps show up fast.', 'Mix old and new material when you review.']],
-];
+const GRAPH_HELP = 'In the graph explorer, the left and right arrow keys move along the graph; hold Shift for small steps. The right and left bracket keys jump between roots, the vertex, and intercepts. Space plays the whole graph as sound. Enter tells you exactly where you are. D describes the graph, and up or down arrow switches between graphs. You can also just say things like: graph y equals x squared, go to the vertex, what is the slope here, shift it up 2, make it wider, play it slower, also graph y equals 2 x, compare them, or draw a right triangle with legs 3 and 4.';
+
+
+const listWords = (w) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
 
 export class Tutor {
-  constructor({ board, progress, say, onUpdate, screenText }) {
+  constructor({ board, progress, say, onUpdate, screenText, graphsense }) {
     this.board = board;
+    this.gs = graphsense;      // GraphSense: graphs, shapes, sound (shared with the keyboard explorer)
+    this.guided = null;        // the guided lesson in progress, if any
+    this.moreDetail = null;    // () => text: what "tell me more" means right now
+    this.worksheet = [];       // items found on an uploaded worksheet
     this.progress = progress;
     this.sayOut = say;
     this.onUpdate = onUpdate || (() => {});
@@ -153,18 +159,189 @@ export class Tutor {
   async greet() {
     this.begin();
     const p = this.progress.profile;
-    const rec = this.progress.recommend();
     const ov = this.progress.overview();
     const name = p?.name ? `, ${p.name}` : '';
-    let msg = ov.total === 0
-      ? `Hey${name}! I'm your tutor. Share your screen if you want me to follow along, and just talk to me like you would to a person. You can cut me off any time. `
-      : `Welcome back${name}! You're ${STATUS_LABEL[ov.status].toLowerCase()} overall. `;
-    msg += `I'd suggest ${rec.name}. Want to start with a quick lesson?`;
+    const rec = this.progress.recommend();
+    let msg;
+    if (ov.total === 0) {
+      msg = `Hi${name}! I'm your math tutor. Talk to me or type, and cut in any time. We can graph functions and explore them by sound: higher pitch means higher on the graph. Press G to jump into the graph explorer, or question mark to hear every shortcut. Want to start with the parabola lesson, where you'll find a graph's vertex and roots by ear?`;
+      this.board.clear();
+      this.board.run([{ t: 'title', text: 'Math you can hear' }, { t: 'para', text: 'Try saying or typing:', size: 26 },
+        { t: 'bullets', items: ['"Start the parabola lesson"', '"Graph y equals x squared minus 4"', '"Go to the vertex"  ·  "What\'s the slope here?"', '"Draw a right triangle with legs 3 and 4"', '"How am I doing?"'], size: 25 }]);
+      return this.offer(msg, () => this.startGuided());
+    }
+    msg = `Welcome back${name}! You're ${STATUS_LABEL[ov.status].toLowerCase()} overall. `;
+    const work = this.progress.needsPractice()[0];
+    if (work) msg += `Last time, ${work.name.toLowerCase()} needed some work: ${work.reason.split('.')[0]}. `;
+    msg += `I'd suggest ${rec.name}. Want to start?`;
     this.board.clear();
-    this.board.run([{ t: 'title', text: 'Ready when you are' }, { t: 'formula', text: `Suggested: ${rec.name}`, color: 'blue', size: 36 },
-      { t: 'para', text: 'Try saying:', size: 26 },
-      { t: 'bullets', items: ['"Teach me photosynthesis"  ·  "Explain derivatives"', '"Give me an SAT problem"  ·  "Quiz me on commas"', '"I need a hint"  ·  "Why?"  ·  "Slow down"', '"Review my essay"  ·  "How am I doing?"'], size: 25 }]);
+    this.board.run([{ t: 'title', text: 'Welcome back' }, { t: 'formula', text: `Suggested: ${rec.name}`, color: 'blue', size: 36 },
+      { t: 'bullets', items: ['"Start the parabola lesson"', '"Graph y equals ..."  ·  "Quiz me"', '"Tell me more"  ·  "Say that more simply"'], size: 25 }]);
     await this.offer(msg, () => this.teach(rec));
+  }
+
+  /* ---------- graph and shape context ---------- */
+  /** After a graph command, remember what "tell me more" should mean. */
+  afterMath(cmd) {
+    this.onUpdate({ scene: true });
+    if (['graph', 'shape', 'describe', 'transform', 'scale', 'shapeChange', 'info', 'whySlope', 'compare'].includes(cmd.type)) {
+      this.moreDetail = () => (cmd.type === 'whySlope' ? this.gs.whySlope('detailed') : this.gs.describe('detailed')).join(' ');
+    }
+  }
+
+  /** "Say that more simply" / "tell me more". */
+  async changeDetail(dir) {
+    this.progress.noteRequest(dir > 0 ? 'detail' : 'simpler');
+    this.gs.settings.verbosity = this.progress.explanationLevel();
+    const inGraph = !!this.gs.active && (this.board.sceneShown || this.guided);
+    if (dir > 0) {
+      if (this.moreDetail) return this.say(this.moreDetail());
+      if (inGraph) return this.say(this.gs.describe('detailed').join(' '));
+      if (this.topic && !this.topic.guided) {
+        const p = this.topic.generate(1);
+        await this.say(`Sure. Here's a worked example.`);
+        return this.present(this.topic.solve(p), { clear: true });
+      }
+      return this.say('Tell me what you want to go deeper on, and I will.');
+    }
+    if (this.guided?.q) return this.say(`Okay, more simply. ${this.guided.q.hints[0]}`);
+    if (inGraph) return this.say(this.gs.describe('brief').join(' '));
+    if (this.topic && !this.topic.guided) {
+      this.onUpdate({ rate: -0.1 });
+      await this.say("Okay, let's take it more slowly, one idea at a time.");
+      return this.present(this.topic.lesson().slice(0, 2), { after: () => this.offer('Want to try an easy one?', () => this.practice(this.topic, 1)) });
+    }
+    return this.say('Okay. I\'ll keep my explanations shorter.');
+  }
+
+  /* ---------- the guided parabola lesson ---------- */
+  async startGuided() {
+    const plan = this.progress.teachingPlan('quadratic-graphs');
+    const lesson = buildQuadraticLesson(plan);
+    this.gs.settings.verbosity = plan.explanation;
+    this.topic = topicById('quadratic-graphs');
+    this.mode = 'guided';
+    this.problem = null;
+    this.guided = { lesson, plan, i: -1, q: null, tries: 0, hints: 0, results: [], misc: [] };
+    this.onUpdate({ topic: 'quadratic-graphs' });
+    if (plan.misconceptions.length) await this.say(`Before we start: last time, ${plan.misconceptions[0].label.toLowerCase()} tripped you up. ${plan.misconceptions[0].tip}`);
+    return this.guidedNext();
+  }
+
+  async guidedNext() {
+    const g = this.guided;
+    if (!g || this.stale) return;
+    g.i++;
+    const step = g.lesson.steps[g.i];
+    if (!step) return this.guidedFinish();
+    if (step.act) { step.act(this.gs); this.onUpdate({ scene: true }); }
+    if (step.ask) {
+      const a = step.ask;
+      Object.assign(g, { q: a, tries: 0, hints: 0, misc: [], started: Date.now() });
+      g.method = g.plan.method === 'explain' || g.plan.weak.includes(a.concept) ? 'explain' : 'explore';
+      this.moreDetail = () => a.explain;
+      return this.say(g.method === 'explain' ? `${a.explain} ${a.prompt}` : a.prompt);
+    }
+    await this.say(step.say);
+    if (this.stale) return;
+    if (step.play) {
+      await this.gs.play();
+      if (this.stale) return;
+      if (g.i === 0) await this.say('Press G any time to explore the graph yourself.');
+    }
+    if (this.stale) return;
+    return this.guidedNext();
+  }
+
+  /** Returns null if the text wasn't meant for the lesson question. */
+  async guidedHear(text, cmd) {
+    const g = this.guided, a = g.q;
+    if (RX.repeat.test(text)) return this.say(a.prompt);
+    if (RX.hint.test(text) || RX.confused.test(text) || (RX.why.test(text) && !cmd)) return this.guidedHint();
+    if (RX.skip.test(text)) return this.guidedResolve(false, `No problem. ${a.reveal}`);
+    if (cmd && cmd.type !== 'detail') {
+      // Asking for the very thing the question is about: nudge instead of giving it away.
+      const giveaway = cmd.type === 'info' && ((cmd.what === 'vertex' && a.concept === 'vertex') || (cmd.what === 'roots' && a.concept === 'roots') || (cmd.what === 'y-intercept' && a.concept === 'y-intercept'));
+      if (giveaway) return this.guidedHint('Try finding it by ear first.');
+      if (cmd.type === 'lesson' || cmd.type === 'help' || cmd.type === 'worksheet') return null;
+      const out = this.gs.run(cmd);
+      if (cmd.type === 'feature' || cmd.type === 'goto') g.usedJump = true;
+      this.onUpdate({ scene: true });
+      return out ? this.say(out) : undefined;
+    }
+    const r = a.check(text, { cursorX: this.gs.active?.cursorX });
+    if (!r.understood) return null;
+    g.tries++;
+    if (r.correct) return this.guidedResolve(true, `${pick(PRAISE)} ${a.reveal}`);
+    this.gs.audio.earcon('wrong');
+    if (r.misconception) { g.misc.push(r.misconception); this.progress.recordMisconception(r.misconception, 'quadratic-graphs'); }
+    if (r.partial === 'one') return this.say("That's one of them! There's another one. Keep listening for the second tick.");
+    if (r.partial === 'x') return this.say(`Yes, x equals ${r.single} is right. Now what's the height, the y value, there?`);
+    if (r.partial === 'y') return this.say("That's the right height. What's the x value there?");
+    if (g.tries >= 3) return this.guidedResolve(false, `${pick(ENCOURAGE)} ${a.reveal} Let's keep going.`);
+    if (r.misconception) return this.say(`${pick(ENCOURAGE)} ${misconceptionTip(r.misconception)} Try again.`);
+    return this.guidedHint(pick(ENCOURAGE));
+  }
+
+  guidedHint(lead = '') {
+    const g = this.guided, a = g.q;
+    const h = a.hints[Math.min(g.hints, a.hints.length - 1)];
+    g.hints++;
+    return this.say(`${lead} ${h}`.trim());
+  }
+
+  async guidedResolve(correct, message) {
+    const g = this.guided, a = g.q;
+    const firstTry = correct && g.tries === 1 && g.hints === 0;
+    this.gs.audio.earcon(correct ? 'correct' : 'wrong');
+    this.gs.haptics?.pulse(correct ? 'correct' : 'wrong');
+    g.results.push({ concept: a.concept, correct, firstTry, hints: g.hints, tries: g.tries, method: g.method, misc: [...g.misc] });
+    this.progress.recordConcept({ concept: a.concept, correct, firstTry, hints: g.hints, method: g.method });
+    this.progress.record({ topic: 'quadratic-graphs', correct: firstTry || (correct && g.hints < 2), seconds: (Date.now() - g.started) / 1000, hints: g.hints, level: g.plan.level });
+    this.onUpdate({ recorded: true });
+    g.q = null;
+    await this.say(message);
+    if (this.stale) return;
+    return this.guidedNext();
+  }
+
+  /** Personal feedback at the end of the lesson, based on what actually happened. */
+  async guidedFinish() {
+    const g = this.guided;
+    this.guided = null;
+    this.mode = 'idle';
+    const res = g.results, first = res.filter((r) => r.firstTry);
+    const strong = first.map((r) => CONCEPT_NAMES[r.concept].toLowerCase());
+    const work = res.filter((r) => !r.firstTry);
+    const misc = [...new Set(res.flatMap((r) => r.misc))];
+    let msg = `That's the whole parabola! You got ${first.length} of ${res.length} on your first try. `;
+    if (strong.length) msg += `You were strongest at ${listWords(strong.slice(0, 3))}. `;
+    if (work.length) msg += `The one to practice is ${CONCEPT_NAMES[work[0].concept].toLowerCase()}. `;
+    if (misc.length) msg += `I noticed ${misconceptionLabel(misc[0]).toLowerCase()} came up. ${misconceptionTip(misc[0])} `;
+    const nextLevel = this.progress.levelFor('quadratic-graphs');
+    if (nextLevel > g.plan.level) msg += nextLevel === 2 ? 'Next time I\'ll give you a parabola that opens down or is stretched. ' : 'Next time the roots won\'t be whole numbers, so you\'ll need to listen closely. ';
+    else if (work.length >= 3) msg += 'Next time I\'ll explain each idea before you explore, and keep the numbers simple. ';
+    const method = this.progress.preferredMethod();
+    if (method !== g.plan.method) msg += method === 'explain' ? 'You seem to do better when I explain first, so I\'ll do that from now on. ' : 'You do well exploring on your own first, so I\'ll keep letting you find things before I explain. ';
+    this.onUpdate({ recorded: true, showProgress: true });
+    this.moreDetail = () => res.map((r) => `${CONCEPT_NAMES[r.concept]}: ${r.correct ? (r.firstTry ? 'first try' : `got it after ${r.tries} tries`) : 'not yet'}${r.hints ? `, ${r.hints} hint${r.hints > 1 ? 's' : ''}` : ''}.`).join(' ');
+    return this.offer(`${msg}Want to try another parabola?`, () => this.startGuided());
+  }
+
+  /* ---------- uploaded worksheets ---------- */
+  loadWorksheet(items) { this.worksheet = items; }
+
+  async openWorksheetItem(n) {
+    const item = this.worksheet[n - 1];
+    if (!item) return this.say(this.worksheet.length ? `There are only ${this.worksheet.length} items on the worksheet.` : 'Upload a worksheet first, and I\'ll find the math on it.');
+    if (item.kind === 'equation') return this.say(this.gs.run({ type: 'graph', input: item.expr, keep: false }));
+    if (item.kind === 'shape') return this.say(this.gs.run({ type: 'shape', spec: item.spec }));
+    if (item.kind === 'problem') {
+      this.problem = item.problem; this.mode = 'practice'; this.startedAt = Date.now(); this.attempted = true; this.hintIndex = 0; this.tries = 0;
+      this.topic = topicById(item.problem.topic);
+      return this.say(`${speakable(item.problem.prompt)}. Give it a try, or say "show me the solution".`);
+    }
+    return this.say(`Item ${n} says: ${speakable(item.text)}`);
   }
 
   /** Main handler for anything the learner says or types. */
@@ -173,12 +350,22 @@ export class Tutor {
     const text = raw.trim();
     if (!text) return;
 
-    // A pasted essay draft.
-    if (looksLikeEssay(text)) { this.resumePoint = null; return this.reviewEssayText(text); }
-
-    if (RX.stop.test(text)) { this.pendingOffer = null; return 'stop'; }
+    if (RX.stop.test(text)) { this.pendingOffer = null; this.gs?.stop(); return 'stop'; }
     if (interrupted && RX.hold.test(text)) return this.say(pick(INTERRUPT_ACK));
+    if (this.guided && RX.endLesson.test(text)) { this.guided = null; this.mode = 'idle'; return this.say('Okay, we can stop the lesson there. The graph is still here to explore whenever you like.'); }
+    if (this.guided && RX.resume.test(text)) { this.resumePoint = null; return this.guided.q ? this.say(this.guided.q.prompt) : (this.guided.i--, this.guidedNext()); }
     if (RX.resume.test(text) && this.resumePoint) return this.resume();
+
+    // Explanation length: remember the preference and act on it now.
+    const mathCmd = this.gs ? parseMathCommand(text) : null;
+    if (mathCmd?.type === 'detail') return this.changeDetail(mathCmd.dir);
+
+    // A guided lesson question is waiting: commands still work (exploring IS the point),
+    // and anything else is checked as an answer first.
+    if (this.guided?.q) {
+      const handled = await this.guidedHear(text, mathCmd);
+      if (handled !== null) return handled;
+    }
 
     if (this.pendingOffer) {
       const { action } = this.pendingOffer;
@@ -188,28 +375,38 @@ export class Tutor {
     this.pendingOffer = null;
 
     // Side questions: answer, then continue what we were doing.
-    if (RX.slower.test(text)) { this.onUpdate({ rate: -0.15 }); await this.say(pick(["Sure, I'll slow down.", 'Okay, slower.'])); return this.afterAside(true); }
-    if (RX.faster.test(text)) { this.onUpdate({ rate: +0.15 }); await this.say(pick(["Okay, I'll pick up the pace.", 'Sure, faster.'])); return this.afterAside(true); }
+    if (RX.slower.test(text) && !mathCmd) { this.progress.noteRequest('slower'); this.onUpdate({ rate: -0.15 }); await this.say(pick(["Sure, I'll slow down.", 'Okay, slower.'])); return this.afterAside(true); }
+    if (RX.faster.test(text) && !mathCmd) { this.progress.noteRequest('faster'); this.onUpdate({ rate: +0.15 }); await this.say(pick(["Okay, I'll pick up the pace.", 'Sure, faster.'])); return this.afterAside(true); }
     if (RX.repeat.test(text)) { if (this.resumePoint) return this.resume(); return this.say(this.lastSaid || "I haven't said anything yet!"); }
     if (RX.progress.test(text)) { await this.report(!!this.resumePoint); return; }
     if (RX.clear.test(text)) { this.board.clear(); return this.say('Board cleared.'); }
     if (RX.list.test(text)) { await this.listSubjects(); return this.afterAside(false); }
-    if (RX.essay.test(text)) {
-      const screen = this.screenText();
-      if (looksLikeEssay(screen)) return this.reviewEssayText(screen);
-      this.topic = topicById('essays');
-      return this.say("I'd love to. Paste your draft into the message box, or open it on your shared screen, and I'll go through it with you.");
-    }
     if (RX.screen.test(text)) { this.onUpdate({ readScreen: true }); return this.say(pick(['Let me take a look.', 'Sure, one sec, let me look at your screen.'])); }
 
+    // Graph and shape commands: "graph y equals x squared", "go to the vertex", "make it wider"…
+    // "m = 2" could be an answer to a practice problem, and most commands need something on the graph.
+    const sceneFree = ['graph', 'shape', 'lesson', 'help', 'worksheet'].includes(mathCmd?.type);
+    const ambiguous = mathCmd?.type === 'transform' && mathCmd.op.type === 'coef' && this.mode === 'practice' && this.problem;
+    if (mathCmd && (sceneFree || this.gs.active) && !ambiguous) {
+      if (mathCmd.type === 'lesson') { this.resumePoint = null; return this.startGuided(); }
+      if (mathCmd.type === 'help') return this.say(GRAPH_HELP);
+      if (mathCmd.type === 'worksheet') return this.openWorksheetItem(mathCmd.n);
+      const out = this.gs.run(mathCmd);
+      if (out !== null && out !== undefined) {
+        this.resumePoint = null;
+        this.afterMath(mathCmd);
+        return out ? this.say(out) : undefined;
+      }
+    }
+
     // Answers to the current problem come first, so "the answer is 4" isn't read as a request.
-    const switching = (detectTopic(text, 2) && detectTopic(text, 2).id !== this.problem?.topic) || GENERAL.some(([re]) => re.test(text));
+    const switching = (detectTopic(text, 2) && detectTopic(text, 2).id !== this.problem?.topic) ;
     if (this.mode === 'practice' && this.problem && !switching) {
       if (RX.solution.test(text)) { this.resumePoint = null; return this.showSolution(); }
       if (RX.hint.test(text) || RX.confused.test(text) || RX.why.test(text)) return this.hint();
       const topic = topicById(this.problem.topic);
-      const result = topic.check(this.problem, text);
-      if (result.understood && !RX.practice.test(text) && !(RX.teach.test(text) && detectTopic(text, 2))) { this.resumePoint = null; return this.answer(result); }
+      const result = topic.check(this.problem, text, { cursorX: this.gs?.active?.cursorX });
+      if (result.understood && !RX.practice.test(text) && !(RX.teach.test(text) && detectTopic(text, 2))) { this.resumePoint = null; return this.answer(result, text); }
     }
 
     // "Why?" during an explanation: explain the current step again, slower, then continue.
@@ -226,21 +423,32 @@ export class Tutor {
     const topic = detectTopic(text);
     this.resumePoint = null;
     if (RX.next.test(text)) return this.suggestNext();
-    if (!detectTopic(text, 2)) for (const [re, name, tips] of GENERAL) if (re.test(text)) return this.coach(name, tips);
+    // Any math question: a calculation it can do exactly, or an idea to explain.
+    // No special wording needed; see math/ask.js.
+    const asked = answerMath(text);
+    if (asked?.kind === 'answer') return this.explainAnswer(asked);
+    // A specific idea ("the quadratic formula") gets its own explanation, unless it's exactly
+    // what a full lesson covers ("distance formula") and we're not already on that lesson.
+    const specific = asked?.kind === 'concept' && (!topic || this.topic?.id === topic.id || !topic.keywords.concat(topic.name.toLowerCase()).includes(asked.concept.matched));
+    if (specific && !RX.practice.test(text)) return this.explainConcept(asked.concept);
+    if (topic && (RX.teach.test(text) || !RX.practice.test(text)) && detectTopic(text, 2)) return this.teach(topic);
+    if (asked?.kind === 'concept' && !RX.practice.test(text)) return this.explainConcept(asked.concept);
     if (topic && (RX.teach.test(text) || !RX.practice.test(text))) return this.teach(topic);
     if (RX.practice.test(text)) return this.practice(topic || this.topic);
-    if (RX.confused.test(text)) return this.reteach();
+    if (RX.confused.test(text)) { this.progress.noteRequest('confused'); return this.reteach(); }
     if (RX.hint.test(text)) return this.topic ? this.practice(this.topic) : this.suggestNext();
 
 
     if (RX.greet.test(text)) return this.say(pick(['Hey!', 'Hi there!', 'Hello!']) + ' ' + pick(['What are we working on today?', "What's on your plate today?"]));
     if (RX.thanks.test(text)) return this.say(pick(["You're welcome!", 'Anytime.', 'Happy to help.', 'Of course!']) + (this.topic ? ' ' + pick(['Want to keep going?', 'Ready for another?']) : ''));
 
-    return this.say(pick(["Hmm, I didn't quite catch that.", "Sorry, I'm not sure what you mean."]) + ` You could ask me to explain something, like ${pick(TOPICS).name.toLowerCase()}, say "quiz me", ask for a hint, or ask what subjects I can help with.`);
+    if (soundsLikeMath(text)) return this.say(`${pick(["I'm not sure how to do that one yet.", "Hmm, I couldn't work that one out."])} Try saying it another way, like "solve 2x plus 3 equals 11", "distance between 1 comma 2 and 4 comma 6", "what is a parabola", or "graph y equals x squared".`);
+    return this.say(`${pick(["I'm your math tutor, so I stick to math.", 'I only do math, but I do a lot of it.'])} You can ask me any math question, have me solve an equation, explain an idea like ${pick(TOPICS).name.toLowerCase()}, graph a function to explore by sound, or give you a practice problem.`);
   }
 
   /* ---------- teaching ---------- */
   async teach(topic) {
+    if (topic.guided) return this.startGuided();
     this.topic = topic;
     this.mode = 'lesson';
     this.problem = null;
@@ -260,26 +468,14 @@ export class Tutor {
   }
 
   async listSubjects() {
-    const bySubject = SUBJECTS.map((s) => [s, TOPICS.filter((t) => t.subject === s)]).filter(([, l]) => l.length);
+    const byArea = SUBJECTS.map((s) => [s, TOPICS.filter((t) => t.subject === s)]).filter(([, l]) => l.length);
     this.board.clear();
     await Promise.all([
-      this.board.run([{ t: 'title', text: 'What we can work on' }, { t: 'bullets', size: 22, items: bySubject.map(([s, l]) => `${s}: ${l.map((t) => t.name).join(', ')}`) }]),
-      this.say(`Quite a bit! ${bySubject.map(([s, l]) => {
-        const lo = Math.min(...l.map((t) => t.grade)), hi = Math.max(...l.map((t) => t.grade));
-        return lo === hi ? `${s} at the ${gradeLabel(hi).toLowerCase()} level` : `${s}, from ${gradeLabel(lo).toLowerCase()} up to ${gradeLabel(hi).toLowerCase()}`;
-      }).join('; ')}. Everything's on the board. What sounds good?`),
+      this.board.run([{ t: 'title', text: 'Math we can work on' }, { t: 'bullets', size: 22, items: byArea.map(([s, l]) => `${s}: ${l.map((t) => t.name).join(', ')}`) }]),
+      this.say(`All kinds of math. I have full lessons and practice for ${byArea.map(([s, l]) => `${s.toLowerCase()}, like ${l.slice(0, 2).map((t) => t.name.toLowerCase()).join(' and ')}`).join('; ')}. You can also just ask me any math question: solve an equation, find a distance or an area, explain an idea, or graph something to explore by sound. What sounds good?`),
     ]);
   }
 
-  async coach(name, tips) {
-    this.board.clear();
-    const related = detectTopic(name);
-    await Promise.all([
-      this.board.run([{ t: 'title', text: `Study plan: ${name}` }, { t: 'bullets', items: tips }]),
-      this.say(`I don't have full lessons for ${name} yet, but here's how I'd tackle it. ${tips.join(' ')}`),
-    ]);
-    if (related) return this.offer(`We could also work on ${related.name.toLowerCase()}, which I can teach in depth. Want to?`, () => this.teach(related));
-  }
 
   /* ---------- practice ---------- */
   async practice(topic, forceLevel) {
@@ -293,6 +489,12 @@ export class Tutor {
     this.attempted = false;
     this.startedAt = Date.now();
     this.onUpdate({ topic: topic.id, problem: p });
+    if (p.graph || p.shape) {
+      // Graph and shape problems live in GraphSense, so they can be explored by ear and keyboard.
+      if (p.graph) this.gs.graph(p.graph); else this.gs.addShape(p.shape);
+      this.onUpdate({ scene: true });
+      return this.say(p.prompt);
+    }
     this.board.clear();
     const draw = [{ t: 'title', text: `${topic.name} · Level ${p.level}` }];
     if (p.code) draw.push({ t: 'code', x: 60, y: 130, lines: p.code });
@@ -302,7 +504,7 @@ export class Tutor {
     await Promise.all([this.board.run(draw), this.say(p.prompt)]);
   }
 
-  async answer(result) {
+  async answer(result, text = '') {
     const p = this.problem, topic = topicById(p.topic);
     const seconds = (Date.now() - this.startedAt) / 1000;
     this.tries++;
@@ -316,6 +518,8 @@ export class Tutor {
     const skill = this.progress.skill(p.topic);
 
     if (result.correct) {
+      this.gs?.audio.earcon('correct');
+      this.gs?.haptics?.pulse('correct');
       this.mode = 'idle';
       this.board.run([{ t: 'write', text: '✓', x: 920, y: 74, size: 64, color: 'green' }]);
       let msg = result.note ? `${pick(PRAISE)} ${result.note}` : pick(PRAISE);
@@ -330,10 +534,19 @@ export class Tutor {
       return this.offer(`${msg} ${pick(['Want another one?', 'Another?', 'Ready for the next one?'])}`, () => this.practice(topic));
     }
 
+    this.gs?.audio.earcon('wrong');
+    // Name the mistake when it matches a known misconception.
+    let mis = result.misconception;
+    if (!mis && typeof p.answer === 'number') { const n = extractNumbers(text); if (n.length) mis = numericMisconception(n[n.length - 1].value, p.answer, p.tol ?? 1e-6); }
+    if (mis) {
+      this.progress.recordMisconception(mis, p.topic);
+      this.onUpdate({ recorded: true });
+      if (!result.partial && this.tries < 3) return this.say(`${pick(ENCOURAGE)} ${misconceptionTip(mis)} Try again.`);
+    }
     if (result.partial) return this.say(p.answers ? `That's part of it. I need ${p.answers.length} answers here, in order.` : "You've got one of them. There's a second one too. What is it?");
 
     if ((skill.wrongStreak >= 2 && this.hintIndex === 0) || this.tries >= 3) {
-      return this.offer(`${pick(ENCOURAGE)} ${pick(['This one is being stubborn.', "Let's not get stuck."])} Want me to walk through it on the board?`, () => this.showSolution());
+      return this.offer(`${pick(ENCOURAGE)} ${pick(['This one is being stubborn.', "Let's not get stuck."])} Want me to walk you through it step by step?`, () => this.showSolution());
     }
     return this.say(`${pick(ENCOURAGE)} ${this.nextHintText()}`);
   }
@@ -371,27 +584,34 @@ export class Tutor {
     });
   }
 
-  /* ---------- essays ---------- */
-  async reviewEssayText(text) {
-    const r = reviewEssay(text);
-    this.topic = topicById('essays');
+  /* ---------- any math question ---------- */
+  /** A calculation from math/ask.js: say it, write it on the board, offer the next step. */
+  async explainAnswer(a) {
     this.mode = 'idle';
     this.problem = null;
-    this.onUpdate({ topic: 'essays' });
-    const fixes = r.items.filter((i) => !i.ok), good = r.items.filter((i) => i.ok);
     this.board.clear();
-    const draw = [{ t: 'title', text: `Essay review · ${r.wc} words · ${r.score}/100` },
-      { t: 'bullets', size: 21, items: r.items.map((i) => `${i.ok ? '✓' : '✗'} ${i.label}: ${i.detail}`) }];
-    let msg = pick(["Okay, I read through it.", 'Alright, I went through your draft.']) + ' ';
-    if (!fixes.length) msg += "Honestly, it's in great shape. It checks every box I look for. Read it out loud once more to catch anything that sounds stiff.";
-    else {
-      if (good.length) msg += `First, the good stuff: ${good.slice(0, 2).map((g) => g.label.toLowerCase()).join(' and ')} ${good.length > 1 ? 'look' : 'looks'} solid. `;
-      msg += `The biggest thing I'd work on is ${lowerFirst(fixes[0].label)}. ${fixes[0].detail}`;
-      if (fixes[1]) msg += ` After that, ${lowerFirst(fixes[1].label)}: ${lowerFirst(fixes[1].detail)}`;
-      msg += ' The full checklist is on the board.';
-    }
-    await Promise.all([this.board.run(draw), this.say(msg)]);
-    return this.offer('Want to practice a quick essay-craft question while you revise?', () => this.practice(topicById('essays')));
+    const draw = [{ t: 'title', text: a.title || 'Working it out' }, ...a.board.slice(0, 7).map((line, i) => ({ t: 'formula', text: line, size: line.length > 34 ? 30 : 38, color: i === a.board.length - 1 ? 'green' : 'ink' }))];
+    this.moreDetail = a.board.length ? () => `Step by step: ${a.board.map(sayFormula).join('. ')}.` : null;
+    await Promise.all([this.board.run(draw), this.say(a.say)]);
+    const topic = a.topic && topicById(a.topic);
+    if (a.graph) return this.offer('Want to hear it as a graph?', () => { const out = this.gs.graph(a.graph); this.onUpdate({ scene: true }); return this.say(`${out.text} The solutions are where it crosses the x-axis, and each one has a click sound. Press G to explore it.`); });
+    if (a.shape) return this.offer('Want to explore that shape with the arrow keys?', () => { const out = this.gs.addShape(a.shape); this.onUpdate({ scene: true }); return this.say(out.text); });
+    if (topic) { this.topic = topic; return this.offer(`Want to try a problem like this yourself?`, () => this.practice(topic)); }
+  }
+
+  /** A math idea from math/concepts.js: plain explanation, formula on the board, then practice or a graph. */
+  async explainConcept(c) {
+    this.mode = 'idle';
+    this.problem = null;
+    const name = c.names[0].replace(/\b\w/g, (ch) => ch.toUpperCase());
+    this.board.clear();
+    const draw = [{ t: 'title', text: name }];
+    if (c.formula) draw.push({ t: 'formula', text: c.formula, size: c.formula.length > 34 ? 30 : 40, color: 'blue', box: true });
+    this.moreDetail = c.formula ? () => `The key formula: ${sayFormula(c.formula)}.` : null;
+    await Promise.all([this.board.run(draw), this.say(`${pick(['Sure.', 'Okay.', 'Good question.', ''])} ${c.say}`.trim())]);
+    const topic = c.topic && topicById(c.topic);
+    if (topic) { this.topic = topic; return this.offer(pick(['Want to try a problem on it?', 'Want to try one yourself?', 'Want a practice problem on that?']), () => this.practice(topic)); }
+    if (c.graph) return this.offer('Want to hear what it sounds like as a graph?', () => { const out = this.gs.graph(c.graph); this.onUpdate({ scene: true }); return this.say(`${out.text} Press G to explore it.`); });
   }
 
   /* ---------- progress ---------- */
@@ -420,18 +640,12 @@ export class Tutor {
     this.begin();
     if (!text) return;
     const now = Date.now();
-    if (looksLikeEssay(text) && detectTopic(text)?.id === 'essays') {
-      if (forced || now - (this.screenNotices.get('essay') || 0) > 600_000) {
-        this.screenNotices.set('essay', now);
-        return this.offer("Looks like you're working on an essay. Want me to read it and give you feedback?", () => this.reviewEssayText(text));
-      }
-    }
     const problem = problemFromText(text);
     if (problem) {
       const key = `p:${problem.board}`;
       if (!forced && now - (this.screenNotices.get(key) || 0) < 180_000) return;
       this.screenNotices.set(key, now);
-      return this.offer(`I can see ${problem.board.replace(/-/g, ' minus ').replace(/\//g, ' over ')} on your screen. Want me to walk through it on the whiteboard?`, () => { this.problem = problem; this.startedAt = Date.now(); this.attempted = true; return this.showSolution(); });
+      return this.offer(`I can see ${speakable(problem.board)} on your screen. Want me to walk you through it step by step?`, () => { this.problem = problem; this.startedAt = Date.now(); this.attempted = true; return this.showSolution(); });
     }
     const topic = detectTopic(text, 2);
     if (topic) {
@@ -440,7 +654,11 @@ export class Tutor {
       this.screenNotices.set(key, now);
       return this.offer(`It looks like you're working on ${topic.name.toLowerCase()}. Want a quick refresher on the board?`, () => this.teach(topic));
     }
-    if (forced) return this.say("I can see your screen, but I don't recognize a topic I can help with yet. Tell me what you're working on.");
+    if (forced) {
+      const asked = answerMath(text.split(/\n/).find((l) => answerMath(l)?.kind === 'answer') || '');
+      if (asked?.kind === 'answer') return this.offer(`I see a problem on your screen I can work out: ${asked.title.toLowerCase()}. Want me to go through it?`, () => this.explainAnswer(asked));
+      return this.say("I can see your screen, but I don't see any math on it yet. Tell me what you're working on.");
+    }
   }
 
   noticeIdle() {

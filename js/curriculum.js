@@ -5,10 +5,10 @@
 
 import { rand, pick, nz, gcd, simplify, fracText, signed, coef, wordsToDigits, extractNumbers, close } from './subjects/parse.js';
 import { MORE_MATH } from './subjects/math.js';
-import { SCIENCE } from './subjects/science.js';
-import { ENGLISH } from './subjects/english.js';
 import { TEST_PREP } from './subjects/testprep.js';
-import { WRITING } from './subjects/essays.js';
+import { GEOMETRY_MORE } from './subjects/geometry.js';
+import { QUAD_TOPIC, SHAPE_TOPIC } from './lessons/graphing.js';
+import { tokens, phraseScore } from './math/fuzzy.js';
 
 export { gcd, simplify, fracText, wordsToDigits, extractNumbers };
 
@@ -80,74 +80,6 @@ export const TOPICS = [
     },
   },
 
-  /* ===== Binary ===== */
-  {
-    id: 'binary', name: 'Binary Numbers', subject: 'Computer Science', grade: 6, prereqs: [], benchmarkSeconds: 50,
-    keywords: ['binary', 'bit', 'bits', 'byte', 'base 2', 'base-2'],
-    lesson() {
-      return [
-        { say: "Computers store everything using just two digits: zero and one. That's called binary, or base two. Each spot is worth double the spot to its right.",
-          draw: [
-            { t: 'title', text: 'Binary Numbers' },
-            { t: 'cells', x: 160, y: 180, values: ['8', '4', '2', '1'], color: 'blue', size: 34 },
-            { t: 'cells', x: 160, y: 260, values: ['1', '0', '1', '1'], size: 40 },
-            { t: 'write', text: 'place values', x: 560, y: 220, size: 28, color: 'blue' },
-            { t: 'write', text: 'bits', x: 560, y: 300, size: 28 },
-          ] },
-        { say: "To read a binary number, add up the place values where there's a one. Here we have an eight, no four, a two, and a one. Eight plus two plus one is eleven.",
-          draw: [
-            { t: 'write', text: '8 + 0 + 2 + 1 = 11', x: 160, y: 420, size: 44, color: 'green' },
-            { t: 'circle', x: 520, y: 408, r: 40 },
-          ] },
-        { say: "Going the other way, start with the biggest place value that fits, write a one, subtract, and keep going. Practice a few and it becomes automatic.",
-          draw: [{ t: 'write', text: 'Biggest place value that fits → 1, subtract, repeat', x: 160, y: 520, size: 28, color: 'blue' }] },
-      ];
-    },
-    generate(level) {
-      if (level === 3) {
-        const v = rand(9, 60);
-        return { topic: 'binary', level, mode: 'toBinary', value: v, answer: v.toString(2), answerText: v.toString(2),
-          prompt: `Write the decimal number ${v} in binary.`, board: `${v} in binary = ?` };
-      }
-      const bits = level === 1 ? 4 : 8;
-      const v = level === 1 ? rand(3, 15) : rand(20, 255);
-      const b = v.toString(2).padStart(bits, '0');
-      return { topic: 'binary', level, mode: 'toDecimal', value: v, bits: b, answer: v, answerText: String(v),
-        prompt: `What is the binary number ${b} in decimal?`, board: `${b}₂ = ?` };
-    },
-    check(p, text) {
-      if (p.mode === 'toBinary') {
-        const m = wordsToDigits(text).replace(/\s+/g, '').match(/[01]{2,}/);
-        if (!m) return { understood: false };
-        return { understood: true, correct: parseInt(m[0], 2) === p.value };
-      }
-      const nums = extractNumbers(text);
-      if (!nums.length) return { understood: false };
-      return { understood: true, correct: close(nums[nums.length - 1].value, p.answer) };
-    },
-    hints(p) {
-      if (p.mode === 'toBinary') return ['List the place values: 32, 16, 8, 4, 2, 1.', `Find the biggest place value that fits into ${p.value}, write a 1 there, and subtract.`, 'Keep going with what is left. Every place value you skip gets a 0.'];
-      const n = p.bits.length;
-      return [`Write the place values over each bit: ${Array.from({ length: n }, (_, i) => 2 ** (n - 1 - i)).join(', ')}.`, 'Only count the place values that sit above a 1.', 'Add those place values together.'];
-    },
-    solve(p) {
-      if (p.mode === 'toBinary') {
-        let rest = p.value; const parts = [];
-        for (let pv = 32; pv >= 1; pv /= 2) if (pv <= rest) { parts.push(pv); rest -= pv; }
-        return [
-          { say: `Break ${p.value} into powers of two: ${parts.join(' plus ')}.`, draw: [{ t: 'write', text: `${p.value} = ${parts.join(' + ')}`, x: 120, y: 180, size: 40 }] },
-          { say: `Put a one in each of those places and zeros everywhere else. That gives ${p.answerText}.`, draw: [{ t: 'write', text: `= ${p.answerText}₂`, x: 120, y: 260, size: 48, color: 'green' }] },
-        ];
-      }
-      const n = p.bits.length, pvs = Array.from({ length: n }, (_, i) => 2 ** (n - 1 - i));
-      const used = pvs.filter((_, i) => p.bits[i] === '1');
-      return [
-        { say: 'Write the place value above each bit.', draw: [{ t: 'cells', x: 100, y: 160, values: pvs.map(String), color: 'blue', size: n > 4 ? 26 : 34 }, { t: 'cells', x: 100, y: 230, values: p.bits.split(''), size: 34 }] },
-        { say: `Add the place values that have a one: ${used.join(' plus ')} equals ${p.value}.`, draw: [{ t: 'write', text: `${used.join(' + ')} = ${p.value}`, x: 100, y: 360, size: 40, color: 'green' }] },
-      ];
-    },
-  },
-
   /* ===== Linear equations ===== */
   {
     id: 'linear', name: 'Solving Linear Equations', subject: 'Math', grade: 7, prereqs: [], benchmarkSeconds: 75,
@@ -198,59 +130,6 @@ export const TOPICS = [
       if (p.a !== 1) steps.push({ say: `Divide both sides by ${p.a}.`, draw: [{ t: 'write', text: `÷${p.a}`, x: 100, y: 315, size: 28, color: 'red' }] });
       steps.push({ say: `x equals ${p.x}.`, draw: [{ t: 'write', text: `x = ${p.x}`, x: 100, y: 390, size: 52, color: 'green' }, { t: 'circle', x: 160, y: 375, r: 60 }] });
       return steps;
-    },
-  },
-
-  /* ===== Loops ===== */
-  {
-    id: 'loops', name: 'Loops in Code', subject: 'Computer Science', grade: 7, prereqs: [], benchmarkSeconds: 80,
-    keywords: ['for loop', 'for i in range', 'range(', 'while', 'loop', 'iteration', 'python'],
-    lesson() {
-      return [
-        { say: "A loop repeats code so you don't have to write it over and over. In Python, a for loop with range counts through numbers for you.",
-          draw: [{ t: 'title', text: 'Loops in Code' }, { t: 'code', x: 100, y: 150, lines: ['total = 0', 'for i in range(1, 5):', '    total += i', 'print(total)'] }] },
-        { say: "Here's the tricky part. Range one to five starts at one and stops before five. So i takes the values one, two, three, and four. Five is never included.",
-          draw: [{ t: 'write', text: 'range(1, 5) → 1, 2, 3, 4', x: 560, y: 190, size: 32, color: 'red' }, { t: 'write', text: '(stops BEFORE 5)', x: 560, y: 235, size: 26, color: 'red' }] },
-        { say: "The best way to understand a loop is to trace it in a table. Each time through, add i to the total. One, then three, then six, then ten. So it prints ten.",
-          draw: [
-            { t: 'write', text: 'i:', x: 560, y: 320, size: 30, color: 'blue' }, { t: 'write', text: '1    2    3    4', x: 640, y: 320, size: 30 },
-            { t: 'write', text: 'total:', x: 520, y: 380, size: 30, color: 'blue' }, { t: 'write', text: '1    3    6    10', x: 640, y: 380, size: 30 },
-            { t: 'write', text: 'prints 10', x: 640, y: 460, size: 40, color: 'green' },
-          ] },
-      ];
-    },
-    generate(level) {
-      if (level === 1) { const n = rand(3, 12); return { topic: 'loops', level, answer: n, answerText: String(n), code: ['count = 0', `for i in range(${n}):`, '    count += 1', 'print(count)'], prompt: `How many times does this loop run, and what does it print? for i in range(${n}): count += 1.` }; }
-      if (level === 2) {
-        const a = rand(1, 4), b = a + rand(3, 6), s = pick([1, 2]);
-        let t = 0; for (let i = a; i < b; i += s) t += i;
-        const rng = s === 1 ? `range(${a}, ${b})` : `range(${a}, ${b}, ${s})`;
-        return { topic: 'loops', level, answer: t, answerText: String(t), a, b, s, code: ['total = 0', `for i in ${rng}:`, '    total += i', 'print(total)'], prompt: `What does this print? total starts at 0, then for i in ${rng}, add i to total.` };
-      }
-      const n = rand(2, 5), m = rand(2, 4);
-      return { topic: 'loops', level, answer: n * m, answerText: String(n * m), n, m, code: ['count = 0', `for i in range(${n}):`, `    for j in range(${m}):`, '        count += 1', 'print(count)'], prompt: `Nested loops! What does this print? Outer loop range(${n}), inner loop range(${m}), count goes up by one each time.` };
-    },
-    check(p, text) {
-      const nums = extractNumbers(text);
-      if (!nums.length) return { understood: false };
-      return { understood: true, correct: close(nums[nums.length - 1].value, p.answer) };
-    },
-    hints(p) {
-      if (p.level === 1) return ['range(n) starts at 0 and stops before n.', 'Count the values: 0, 1, 2, … up to n − 1. How many is that?', 'range(n) always runs exactly n times.'];
-      if (p.level === 2) return ['List every value i takes. Remember range stops before the end number.', p.s === 2 ? 'The third number in range is the step. It jumps by 2.' : 'The step is 1, so it goes up one at a time.', 'Add up all the values of i.'];
-      return ['The inner loop runs completely for every single pass of the outer loop.', `The inner loop runs ${p.m} times each pass.`, `How many passes does the outer loop make? Multiply.`];
-    },
-    solve(p) {
-      const draw = [{ t: 'code', x: 80, y: 140, lines: p.code }];
-      if (p.level === 1) return [{ say: `range of ${p.answer} gives zero through ${p.answer - 1}. That's ${p.answer} values, so the loop runs ${p.answer} times and prints ${p.answer}.`, draw: [...draw, { t: 'write', text: `i = 0 … ${p.answer - 1}  → ${p.answer} times`, x: 560, y: 220, size: 32 }, { t: 'write', text: `prints ${p.answer}`, x: 560, y: 300, size: 44, color: 'green' }] }];
-      if (p.level === 2) {
-        const vals = []; for (let i = p.a; i < p.b; i += p.s) vals.push(i);
-        return [
-          { say: `List the values of i: ${vals.join(', ')}.`, draw: [...draw, { t: 'write', text: `i: ${vals.join(', ')}`, x: 560, y: 200, size: 32 }] },
-          { say: `Add them up: ${vals.join(' plus ')} is ${p.answer}.`, draw: [{ t: 'write', text: `${vals.join(' + ')} = ${p.answer}`, x: 560, y: 270, size: 32, color: 'green' }] },
-        ];
-      }
-      return [{ say: `The outer loop runs ${p.n} times, and each time the inner loop runs ${p.m} times. ${p.n} times ${p.m} is ${p.answer}.`, draw: [...draw, { t: 'write', text: `${p.n} × ${p.m} = ${p.answer}`, x: 560, y: 260, size: 44, color: 'green' }] }];
     },
   },
 
@@ -385,11 +264,21 @@ export const TOPICS = [
     },
   },
   ...MORE_MATH,
-  ...SCIENCE,
-  ...ENGLISH,
   ...TEST_PREP,
-  ...WRITING,
+  ...GEOMETRY_MORE,
+  QUAD_TOPIC, SHAPE_TOPIC,
 ];
+
+// Chalkline teaches math only. Skills are grouped into areas of math, which the
+// progress panel uses as tabs and the learner can choose as a focus.
+const AREA = {
+  arithmetic: 'Numbers', multiplication: 'Numbers', fractions: 'Numbers', percent: 'Numbers',
+  linear: 'Algebra', exponents: 'Algebra', systems: 'Algebra', quadratics: 'Algebra', satmath: 'Algebra', logs: 'Algebra',
+  pythagorean: 'Geometry', trig: 'Geometry', distance: 'Geometry', 'shape-explore': 'Geometry',
+  slope: 'Graphs', 'quadratic-graphs': 'Graphs',
+  derivatives: 'Calculus', integrals: 'Calculus',
+};
+for (const t of TOPICS) t.subject = AREA[t.id] || 'Algebra';
 
 export const topicById = (id) => TOPICS.find((t) => t.id === id);
 
@@ -413,10 +302,18 @@ export function detectTopic(text, minScore = 1) {
     if (t.includes(topic.id)) score += 2;
     if (score > bestScore) { best = topic; bestScore = score; }
   }
+  if (bestScore >= minScore) return best;
+  // Nothing matched exactly: allow small slips ("pythagorean theorum", "distnace formula").
+  const tk = tokens(t);
+  for (const topic of TOPICS) {
+    let score = 0;
+    for (const k of [topic.name, ...topic.keywords]) if (k.length >= 6 && phraseScore(tk, k)) score += k.length > 6 ? 2 : 1;
+    if (score > bestScore) { best = topic; bestScore = score; }
+  }
   return bestScore >= minScore ? best : null;
 }
 
-export const SUBJECTS = ['Math', 'Science', 'English', 'Test Prep', 'Writing', 'Computer Science'];
+export const SUBJECTS = ['Numbers', 'Algebra', 'Geometry', 'Graphs', 'Calculus'];
 export const gradeLabel = (g) => (g <= 0 ? 'K' : g >= 13 ? 'College' : `Grade ${g}`);
 export const gradeShort = (g) => (g <= 0 ? 'K' : g >= 13 ? 'College' : `gr ${g}`);
 

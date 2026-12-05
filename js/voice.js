@@ -328,6 +328,20 @@ export class Voice {
     return out;
   }
 
+  /**
+   * A short status update (a coordinate, "Stopped."), spoken right away.
+   * It replaces whatever is being said, so arrow-key exploring always feels instant.
+   */
+  announce(text) {
+    if (!text || !this.canSpeak || this.muted) return;
+    this.cancelSpeech();
+    const u = new SpeechSynthesisUtterance(text);
+    if (this.voice) u.voice = this.voice;
+    u.rate = Math.min(2, this.rate * 1.15);
+    this.recentSpeech.push({ text, until: Date.now() + 8000 });
+    speechSynthesis.speak(u);
+  }
+
   /** Speak text. Resolves to 'done', 'interrupted', or 'muted'. */
   async speak(text) {
     if (!text) return 'done';

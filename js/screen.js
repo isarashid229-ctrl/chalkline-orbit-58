@@ -6,7 +6,7 @@
 //   switched on) so the tutor can notice the topic or a problem on screen.
 // Frames never leave the device.
 
-const OCR_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+import { getOcrWorker } from './ocr.js';
 
 export class ScreenWatcher {
   constructor(video, { onActivity, onIdle, onText, onStop, onOcrState }) {
@@ -81,14 +81,7 @@ export class ScreenWatcher {
   async loadOcr() {
     if (this.ocrWorker) return this.ocrWorker;
     this.cb.onOcrState?.('loading');
-    if (!window.Tesseract) {
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = OCR_SRC; s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-    this.ocrWorker = await window.Tesseract.createWorker('eng');
+    this.ocrWorker = await getOcrWorker();
     this.cb.onOcrState?.('ready');
     return this.ocrWorker;
   }

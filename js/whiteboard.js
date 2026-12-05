@@ -32,7 +32,7 @@ export class Whiteboard {
 
   /* ----- helpers ----- */
   color(c) { return COLORS[c] || c || COLORS.ink; }
-  get reduced() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  get reduced() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('reduce-motion'); }
   delay(ms) { return this.reduced ? Promise.resolve() : sleep(ms / this.speed); }
   alive(gen) { return gen === this.generation; }
 
@@ -57,6 +57,7 @@ export class Whiteboard {
   /* ----- tutor drawing API ----- */
   clear() {
     this.generation++;
+    this.sceneShown = false;
     this.graph = null;
     this.cursorY = 60;
     this.paper();

@@ -1,11 +1,11 @@
 {
   "name": "chalkline",
   "version": "1.0.0",
-  "description": "A live tutor that sees your screen, talks with you, and teaches on its own whiteboard.",
+  "description": "A conversational, accessible math platform for blind and low-vision students: graphs you can hear, shapes you can explore, and a tutor that talks you through them.",
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node tests/curriculum.test.mjs",
+    "test": "node tests/curriculum.test.mjs && node tests/graphsense.test.mjs",
     "start": "python3 -m http.server 5500"
   },
   "license": "MIT"

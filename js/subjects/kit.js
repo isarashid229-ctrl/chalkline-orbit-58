@@ -106,8 +106,9 @@ export function bankTopic(def) {
       const mc = Array.isArray(q.c);
       const answerText = mc ? `${'ABCD'[q.a]}, ${q.c[q.a]}` : String(q.a);
       const longChoices = mc && q.c.some((c) => c.length > 40 || /[.!?]$/.test(c.trim()));
+      // Every choice is read aloud, so nothing depends on seeing the board.
       const spoken = mc
-        ? longChoices ? `${q.say || q.q} Take a look at the choices on the board. Which one is it?`
+        ? longChoices ? `${q.say || q.q} Here are the choices. ${q.c.map((c, k) => `Choice ${'ABCD'[k]}: ${c.replace(/[.!?]+$/, '')}.`).join(' ')} Which one is it?`
           : `${q.say || q.q} Is it… ${q.c.map((c, k) => `${k === q.c.length - 1 ? 'or ' : ''}${'ABCD'[k]}, ${c.replace(/[.,;:!?]+$/, '')}`).join('; ')}?`
         : q.say || q.q;
       return { topic: def.id, level: q.l, qi: i, question: q.q, choices: q.c, answer: q.a, accept: q.accept, answerText, why: q.why, hint: q.hint, prompt: spoken.replace(/_{2,}/g, 'blank') };

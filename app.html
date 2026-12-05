@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chalkline Studio · Live Tutoring Session</title>
-  <meta name="description" content="A live tutor that watches your shared screen, talks with you, and teaches on its own whiteboard.">
+  <title>Chalkline Studio · Math You Can Hear</title>
+  <meta name="description" content="A conversational math tutor for blind and low-vision students. Graphs and shapes you can explore by sound, keyboard, and voice.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,19 +12,27 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="studio">
-  <a class="skip" href="#board-wrap">Skip to whiteboard</a>
+  <nav class="skips" aria-label="Skip links">
+    <a class="skip" href="#graph-surface">Skip to graph explorer</a>
+    <a class="skip" href="#chat-input">Skip to message box</a>
+    <a class="skip" href="#right-tabs">Skip to graph details and progress</a>
+  </nav>
+  <div class="sr-only" id="sr-polite" aria-live="polite" aria-atomic="true"></div>
+  <div class="sr-only" id="sr-assertive" aria-live="assertive" aria-atomic="true"></div>
 
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="Chalkline home"><img src="assets/favicon.svg" alt="" width="28" height="28"> Chalkline</a>
-    <div class="status-pills" aria-live="polite">
+    <div class="status-pills">
       <span class="pill" id="pill-screen"><span class="dot"></span>Screen off</span>
       <span class="pill" id="pill-mic"><span class="dot"></span>Mic off</span>
       <span class="pill" id="pill-time">00:00</span>
     </div>
     <div class="top-actions">
-      <button class="btn" id="btn-screen" title="Share your screen (S)">🖥️ Share screen</button>
-      <button class="btn primary" id="btn-mic" title="Talk to your tutor (M)">🎙️ Start talking</button>
-      <button class="btn ghost" id="btn-settings" aria-haspopup="dialog" title="Settings">⚙️</button>
+      <button class="btn" id="btn-screen" title="Share your screen (S)" aria-keyshortcuts="S"><span aria-hidden="true">🖥️</span> Share screen</button>
+      <button class="btn primary" id="btn-mic" title="Talk to your tutor (M)" aria-keyshortcuts="M"><span aria-hidden="true">🎙️</span> Start talking</button>
+      <button class="btn ghost" id="btn-a11y" aria-haspopup="dialog" title="Accessibility settings (A)" aria-keyshortcuts="A"><span aria-hidden="true">♿</span> Accessibility</button>
+      <button class="btn ghost" id="btn-keys" aria-haspopup="dialog" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-keyshortcuts="Shift+/"><span aria-hidden="true">⌨️</span></button>
+      <button class="btn ghost" id="btn-settings" aria-haspopup="dialog" title="Settings" aria-label="Settings"><span aria-hidden="true">⚙️</span></button>
     </div>
   </header>
 
@@ -40,21 +48,25 @@
         <div class="activity" aria-hidden="true"><span id="activity-bar"></span></div>
       </div>
       <div class="screen-actions">
-        <button class="btn small" id="btn-read" disabled>👀 Look at my screen</button>
-        <button class="btn small" id="btn-snap" disabled>📸 Put on board</button>
-        <span class="muted small" id="ocr-state"></span>
+        <button class="btn small" id="btn-read" disabled><span aria-hidden="true">👀</span> Look at my screen</button>
+        <button class="btn small" id="btn-snap" disabled><span aria-hidden="true">📸</span> Put on board</button>
+        <label class="btn small file-btn"><span aria-hidden="true">📄</span> Upload worksheet<input type="file" id="worksheet-file" accept="image/png,image/jpeg,image/webp,.txt,text/plain" class="sr-only"></label>
+        <span class="muted small" id="ocr-state" role="status"></span>
       </div>
 
       <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
       <div class="interim" id="interim" aria-hidden="true"></div>
       <form class="chat-form" id="chat-form">
         <label for="chat-input" class="sr-only">Message your tutor</label>
-        <textarea id="chat-input" rows="1" autocomplete="off" placeholder='Type or talk… e.g. "teach me photosynthesis" or paste an essay'></textarea>
+        <textarea id="chat-input" rows="1" autocomplete="off" placeholder='Type or talk… e.g. "graph y equals x squared" or "start the parabola lesson"'></textarea>
         <button class="btn primary" type="submit">Send</button>
       </form>
       <div class="quick" role="group" aria-label="Quick actions">
+        <button class="chip" data-say="start the parabola lesson">Parabola lesson</button>
         <button class="chip" data-say="give me a problem">Give me a problem</button>
         <button class="chip" data-say="hint">Hint</button>
+        <button class="chip" data-say="say that more simply">Simpler</button>
+        <button class="chip" data-say="tell me more">More detail</button>
         <button class="chip" data-say="show me the solution">Show solution</button>
         <button class="chip" data-say="how am I doing?">How am I doing?</button>
         <button class="chip" data-say="what can you teach?">What can you teach?</button>
@@ -64,25 +76,46 @@
     <!-- Center: whiteboard -->
     <section class="panel center" id="board-wrap" aria-label="Whiteboard">
       <div class="board-toolbar" role="toolbar" aria-label="Whiteboard tools">
-        <button class="tool active" data-tool="pen" aria-pressed="true" title="Pen">✏️</button>
-        <button class="tool" data-tool="highlighter" aria-pressed="false" title="Highlighter">🖍️</button>
-        <button class="tool" data-tool="eraser" aria-pressed="false" title="Eraser">🧽</button>
+        <button class="tool active" data-tool="pen" aria-pressed="true" title="Pen" aria-label="Pen">✏️</button>
+        <button class="tool" data-tool="highlighter" aria-pressed="false" title="Highlighter" aria-label="Highlighter">🖍️</button>
+        <button class="tool" data-tool="eraser" aria-pressed="false" title="Eraser" aria-label="Eraser">🧽</button>
         <span class="sep"></span>
         <button class="swatch active" data-color="#1f2937" style="--c:#1f2937" title="Black" aria-label="Black ink"></button>
         <button class="swatch" data-color="#2563eb" style="--c:#2563eb" title="Blue" aria-label="Blue ink"></button>
         <button class="swatch" data-color="#dc2626" style="--c:#dc2626" title="Red" aria-label="Red ink"></button>
         <button class="swatch" data-color="#059669" style="--c:#059669" title="Green" aria-label="Green ink"></button>
         <span class="sep"></span>
-        <button class="tool" id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
-        <button class="tool" id="btn-clear" title="Clear board">🗑️</button>
-        <button class="tool" id="btn-save" title="Save board as image">💾</button>
+        <button class="tool" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button class="tool" id="btn-clear" title="Clear board" aria-label="Clear board">🗑️</button>
+        <button class="tool" id="btn-save" title="Save board as image" aria-label="Save board as image">💾</button>
         <span class="grow"></span>
         <span class="topic-chip" id="topic-chip">No topic yet</span>
       </div>
       <div class="board">
-        <canvas id="board" aria-label="Whiteboard. The tutor draws explanations here and you can draw too."></canvas>
+        <canvas id="board" role="img" aria-label="Whiteboard. Everything drawn here is also spoken and listed in the graph details panel."></canvas>
         <div class="tutor-pen" id="tutor-pen" aria-hidden="true"></div>
       </div>
+      <section class="explorer" id="explorer" aria-labelledby="explorer-title">
+        <h2 id="explorer-title" class="sr-only">GraphSense explorer</h2>
+        <form class="graph-form" id="graph-form">
+          <label for="graph-input">Graph or shape</label>
+          <input id="graph-input" autocomplete="off" spellcheck="false" placeholder="y = x^2 - 2x - 3   ·   right triangle 3 4   ·   circle radius 2" aria-describedby="graph-input-help">
+          <button class="btn small primary" type="submit">Graph it</button>
+          <button class="btn small" type="button" id="btn-graph-also">Add to compare</button>
+          <span id="graph-input-help" class="sr-only">Type an equation like y equals x squared minus 4, or a shape like rectangle 4 by 6, then press Enter.</span>
+        </form>
+        <div class="explore-row">
+          <div id="graph-surface" class="graph-surface" tabindex="0" role="application" aria-roledescription="graph explorer" aria-label="Graph explorer, empty. Type or say an equation to graph." aria-describedby="graph-keys-hint">
+            <span class="surface-key" aria-hidden="true">G</span>
+            <span id="graph-readout" aria-hidden="true">Nothing to explore yet. Graph something, then use the arrow keys here.</span>
+          </div>
+          <div class="explore-buttons" role="group" aria-label="Graph sound">
+            <button class="btn small" id="btn-play" aria-keyshortcuts="P"><span aria-hidden="true">▶</span> Play</button>
+            <button class="btn small" id="btn-describe">Describe</button>
+          </div>
+        </div>
+        <p id="graph-keys-hint" class="sr-only">Left and right arrows move along the graph, Shift for small steps. Right and left bracket jump between roots, vertex, and intercepts. Space plays the graph as sound. Enter reads the point. D describes. Up and down switch graphs. Escape stops sound.</p>
+      </section>
       <div class="voice-dock">
         <button class="orb" id="orb" data-state="off" aria-label="Voice: off. Click to start talking">
           <span class="orb-glow"></span><span class="orb-ring r1"></span><span class="orb-ring r2"></span>
@@ -95,31 +128,57 @@
       </div>
     </section>
 
-    <!-- Right: progress -->
-    <aside class="panel right" aria-label="Your progress">
-      <h2 class="panel-title">Your progress</h2>
-      <div class="pace-card" id="pace-card">
-        <div class="ring" id="ring" style="--p:0"><span id="ring-num">0%</span></div>
-        <div>
-          <div class="pace-status" id="pace-status">Getting started</div>
-          <div class="muted small" id="pace-detail">Do a few problems and I'll compare you to the grade-level pace.</div>
+    <!-- Right: graph details + progress -->
+    <aside class="panel right" id="right-tabs" aria-label="Graph details and progress" tabindex="-1">
+      <div class="side-tabs" role="tablist" aria-label="Side panel">
+        <button role="tab" id="tab-explore" aria-controls="panel-explore" aria-selected="true" class="side-tab active">Graph details</button>
+        <button role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="false" tabindex="-1" class="side-tab">Progress</button>
+      </div>
+
+      <section role="tabpanel" id="panel-explore" aria-labelledby="tab-explore" class="side-panel">
+        <h2 class="panel-title" id="scene-title">Nothing graphed yet</h2>
+        <p class="muted small" id="scene-empty">Type an equation in the box under the whiteboard, or say "graph y equals x squared". Everything on the graph is listed here as text.</p>
+        <div id="scene-objects" class="scene-objects" role="group" aria-label="Graphs and shapes"></div>
+        <div id="scene-desc" class="scene-desc"></div>
+        <h3 class="sub" id="features-title" hidden>Key points</h3>
+        <ul id="scene-features" class="features" aria-labelledby="features-title"></ul>
+        <div id="worksheet-box" hidden>
+          <h3 class="sub">From your worksheet</h3>
+          <p class="muted small" id="worksheet-note" role="status"></p>
+          <ol id="worksheet-list" class="worksheet-list"></ol>
         </div>
-      </div>
-      <div class="stats">
-        <div><span id="stat-total">0</span><small>problems</small></div>
-        <div><span id="stat-acc">–</span><small>accuracy</small></div>
-        <div><span id="stat-speed">–</span><small>vs. benchmark time</small></div>
-      </div>
-      <h3 class="sub">Mastery vs. expected pace <span class="muted small" id="chart-topic"></span></h3>
-      <canvas id="chart" width="560" height="260" aria-label="Chart comparing your mastery to the expected pace"></canvas>
-      <div class="legend small"><span class="l-you"></span>You <span class="l-exp"></span>Typical learner <span class="l-goal"></span>Mastery goal</div>
-      <h3 class="sub">Skills <span class="muted small" id="grade-label"></span></h3>
-      <div class="subject-tabs" id="subject-tabs" role="tablist" aria-label="Filter skills by subject"></div>
-      <ul class="skills" id="skills"></ul>
-      <div class="right-actions">
-        <button class="btn small ghost" id="btn-export">⬇️ Export progress</button>
-        <button class="btn small ghost" id="btn-reset">↺ Reset</button>
-      </div>
+      </section>
+
+      <section role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" class="side-panel" hidden>
+        <h2 class="panel-title">Your progress</h2>
+        <div class="pace-card" id="pace-card">
+          <div class="ring" id="ring" style="--p:0" aria-hidden="true"><span id="ring-num">0%</span></div>
+          <div>
+            <div class="pace-status" id="pace-status">Getting started</div>
+            <div class="muted small" id="pace-detail">Do a few problems and I'll compare you to the grade-level pace.</div>
+          </div>
+        </div>
+        <div class="stats">
+          <div><span id="stat-total">0</span><small>problems</small></div>
+          <div><span id="stat-acc">–</span><small>accuracy</small></div>
+          <div><span id="stat-speed">–</span><small>vs. benchmark time</small></div>
+        </div>
+
+        <h3 class="sub">Learning profile</h3>
+        <div id="profile" class="profile"></div>
+
+        <h3 class="sub">Mastery vs. expected pace <span class="muted small" id="chart-topic"></span></h3>
+        <canvas id="chart" width="560" height="260" role="img" aria-label="Chart comparing your mastery to the expected pace"></canvas>
+        <p class="sr-only" id="chart-text"></p>
+        <div class="legend small" aria-hidden="true"><span class="l-you"></span>You <span class="l-exp"></span>Typical learner <span class="l-goal"></span>Mastery goal</div>
+        <h3 class="sub">Skills <span class="muted small" id="grade-label"></span></h3>
+        <div class="subject-tabs" id="subject-tabs" role="group" aria-label="Filter skills by area of math"></div>
+        <ul class="skills" id="skills"></ul>
+        <div class="right-actions">
+          <button class="btn small ghost" id="btn-export"><span aria-hidden="true">⬇️</span> Export progress</button>
+          <button class="btn small ghost" id="btn-reset"><span aria-hidden="true">↺</span> Reset</button>
+        </div>
+      </section>
     </aside>
   </main>
 
@@ -127,7 +186,12 @@
   <dialog id="welcome" aria-labelledby="welcome-title">
     <form method="dialog" id="welcome-form">
       <h2 id="welcome-title">Welcome to Chalkline 👋</h2>
-      <p class="muted">Two quick questions so your tutor can set the right pace.</p>
+      <p class="muted">A few quick questions so your tutor can set things up for you.</p>
+      <fieldset class="choice">
+        <legend>How should the tutor talk to you?</legend>
+        <label class="check"><input type="radio" name="speech" value="voice" checked> Out loud, with the tutor's own voice</label>
+        <label class="check"><input type="radio" name="speech" value="sr"> Through my screen reader</label>
+      </fieldset>
       <label>What should I call you? <span class="muted small">(optional, a nickname is fine)</span>
         <input name="name" maxlength="24" autocomplete="off">
       </label>
@@ -139,10 +203,14 @@
           <option value="11">11th</option><option value="12">12th</option><option value="13">College</option>
         </select>
       </label>
-      <label>What do you want to work on?
-        <select name="focus"><option value="All">Everything</option><option>Math</option><option>Science</option><option>English</option><option value="Test Prep">SAT / ACT prep</option><option value="Writing">College essays</option><option value="Computer Science">Computer science</option></select>
+      <label>What part of math do you want to work on?
+        <select name="focus"><option value="All" selected>All of math</option><option>Numbers</option><option>Algebra</option><option>Geometry</option><option value="Graphs">Graphs &amp; functions</option><option>Calculus</option></select>
       </label>
-      <p class="muted small">Your progress is saved only in this browser. Nothing is uploaded.</p>
+      <label>Text size
+        <select name="text"><option value="1">Standard</option><option value="1.2">Large</option><option value="1.4">Extra large</option></select>
+      </label>
+      <label class="check"><input type="checkbox" name="contrast"> High contrast colors</label>
+      <p class="muted small">Your progress is saved only in this browser. Nothing is uploaded. You can change all of this later under Accessibility.</p>
       <button class="btn primary wide" value="ok">Start session</button>
     </form>
   </dialog>
@@ -162,13 +230,99 @@
           <option value="5">5th</option><option value="6">6th</option><option value="7">7th</option>
           <option value="8">8th</option><option value="9">9th</option><option value="10">10th</option>
           <option value="11">11th</option><option value="12">12th</option><option value="13">College</option></select></label>
-      <label>Focus <select id="set-focus"><option value="All">Everything</option><option>Math</option><option>Science</option><option>English</option><option value="Test Prep">SAT / ACT prep</option><option value="Writing">College essays</option><option value="Computer Science">Computer science</option></select></label>
-      <p class="muted small">Keyboard: <kbd>M</kbd> mic · <kbd>S</kbd> share screen · <kbd>H</kbd> hint · <kbd>Esc</kbd> stop talking</p>
+      <label>Focus <select id="set-focus"><option value="All">All of math</option><option>Numbers</option><option>Algebra</option><option>Geometry</option><option value="Graphs">Graphs &amp; functions</option><option>Calculus</option></select></label>
+      <p class="muted small">Keyboard: <kbd>M</kbd> mic · <kbd>S</kbd> share screen · <kbd>H</kbd> hint · <kbd>Esc</kbd> stop talking. Press <kbd>?</kbd> for the full list.</p>
       <button class="btn primary wide" value="ok">Done</button>
     </form>
   </dialog>
 
-  <div class="toast-zone" id="toasts" aria-live="assertive"></div>
+  <!-- Accessibility -->
+  <dialog id="a11y" aria-labelledby="a11y-title" class="wide-dialog">
+    <form method="dialog">
+      <h2 id="a11y-title">Accessibility</h2>
+      <div class="a11y-grid">
+        <fieldset>
+          <legend>Seeing the screen</legend>
+          <label class="check"><input type="checkbox" id="a-contrast"> High contrast colors</label>
+          <label>Text size <span class="muted small" id="a-text-out">100%</span><input type="range" id="a-text" min="0.9" max="1.6" step="0.1" value="1" aria-describedby="a-text-out"></label>
+          <label class="check"><input type="checkbox" id="a-large"> Thicker graph lines and bigger labels</label>
+          <label class="check"><input type="checkbox" id="a-motion"> Reduce motion and animation</label>
+        </fieldset>
+        <fieldset>
+          <legend>Speech</legend>
+          <label class="check"><input type="checkbox" id="a-sr"> I use a screen reader (announce through it instead of the tutor's voice)</label>
+          <label>How much detail in explanations
+            <select id="a-verbosity"><option value="auto">Learn from me (recommended)</option><option value="brief">Brief</option><option value="standard">Standard</option><option value="detailed">Detailed</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="a-singlekey" checked> Single-key shortcuts (turn off if they clash with your screen reader; Alt+Shift+key always works)</label>
+        </fieldset>
+        <fieldset>
+          <legend>Graph sound</legend>
+          <label>Volume <input type="range" id="a-volume" min="0" max="1" step="0.05"></label>
+          <label>Lowest pitch <span class="muted small" id="a-fmin-out"></span><input type="range" id="a-fmin" min="100" max="400" step="10" aria-describedby="a-fmin-out"></label>
+          <label>Highest pitch <span class="muted small" id="a-fmax-out"></span><input type="range" id="a-fmax" min="600" max="2000" step="50" aria-describedby="a-fmax-out"></label>
+          <label>Playback length <span class="muted small" id="a-speed-out"></span><input type="range" id="a-speed" min="1" max="16" step="0.5" aria-describedby="a-speed-out"></label>
+          <label>Arrow key step
+            <select id="a-steps"><option value="10">Large steps (10 across the graph)</option><option value="20">Medium steps (20 across)</option><option value="40">Small steps (40 across)</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="a-stereo"> Left-to-right position in stereo</label>
+          <label>Stereo width <input type="range" id="a-width" min="0.2" max="1" step="0.1"></label>
+          <label class="check"><input type="checkbox" id="a-cues"> Sounds for roots, intercepts, turning points, and breaks</label>
+          <button class="btn small" type="button" id="a-test-sound">Play a test sweep</button>
+        </fieldset>
+        <fieldset>
+          <legend>Touch feedback (haptics)</legend>
+          <label class="check"><input type="checkbox" id="a-haptics"> Vibrate at important points</label>
+          <p class="muted small" id="a-haptics-status" role="status"></p>
+          <button class="btn small" type="button" id="a-haptics-test" disabled>Test vibration</button>
+        </fieldset>
+      </div>
+      <button class="btn primary wide" value="ok">Done</button>
+    </form>
+  </dialog>
+
+  <!-- Keyboard shortcuts -->
+  <dialog id="keys" aria-labelledby="keys-title" class="wide-dialog">
+    <form method="dialog">
+      <h2 id="keys-title">Keyboard shortcuts</h2>
+      <div class="keys-grid">
+        <table>
+          <caption>Anywhere (not while typing)</caption>
+          <tbody>
+            <tr><th scope="row"><kbd>G</kbd></th><td>Jump to the graph explorer</td></tr>
+            <tr><th scope="row"><kbd>M</kbd></th><td>Start or stop talking</td></tr>
+            <tr><th scope="row"><kbd>P</kbd></th><td>Play or stop the graph sound</td></tr>
+            <tr><th scope="row"><kbd>T</kbd></th><td>Jump to the message box</td></tr>
+            <tr><th scope="row"><kbd>H</kbd></th><td>Hint</td></tr>
+            <tr><th scope="row"><kbd>R</kbd></th><td>Repeat what the tutor last said</td></tr>
+            <tr><th scope="row"><kbd>A</kbd></th><td>Accessibility settings</td></tr>
+            <tr><th scope="row"><kbd>S</kbd></th><td>Share your screen</td></tr>
+            <tr><th scope="row"><kbd>?</kbd></th><td>This list</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the tutor and all sound</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>In the graph explorer</caption>
+          <tbody>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Step along the graph, or around a shape</td></tr>
+            <tr><th scope="row"><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></th><td>Small steps</td></tr>
+            <tr><th scope="row"><kbd>]</kbd> <kbd>[</kbd></th><td>Next or previous key point (root, vertex, intercept, break)</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Left or right edge</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Switch between graphs</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd></th><td>Play the graph (Shift+Space plays from the cursor)</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Everything about the current point</td></tr>
+            <tr><th scope="row"><kbd>D</kbd></th><td>Describe the graph or shape</td></tr>
+            <tr><th scope="row"><kbd>C</kbd></th><td>Compare graphs</td></tr>
+            <tr><th scope="row"><kbd>+</kbd> <kbd>-</kbd></th><td>Faster or slower playback</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">If single-key shortcuts are off, hold <kbd>Alt</kbd>+<kbd>Shift</kbd> with the letter. Sounds: a wooden tick is a root, a bell is the y-intercept, a dip-and-rise is a minimum, a rise-and-dip is a maximum, a low buzz is a break, and silence means undefined.</p>
+      <button class="btn primary wide" value="ok">Close</button>
+    </form>
+  </dialog>
+
+  <div class="toast-zone" id="toasts"></div>
 
   <noscript><p class="noscript">Chalkline needs JavaScript turned on.</p></noscript>
   <script type="module" src="js/app.js"></script>

@@ -255,6 +255,81 @@ dialog label.check { display: flex; align-items: center; gap: 10px; font-weight:
 dialog input:not([type]), dialog select { background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
 dialog input[type='range'] { accent-color: var(--mint); }
 
+/* ---------- GraphSense explorer (under the whiteboard) ---------- */
+.explorer { border-top: 1px solid var(--line); padding: 10px 16px; display: grid; gap: 8px; }
+.graph-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.graph-form label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.graph-form input { flex: 1; min-width: 200px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text); padding: 8px 14px; border-radius: 12px; font: 500 0.92rem ui-monospace, Menlo, Consolas, monospace; }
+.graph-form input:focus { outline: 3px solid var(--amber); outline-offset: 1px; border-color: transparent; }
+.explore-row { display: flex; gap: 8px; align-items: stretch; }
+.graph-surface { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg-2); border: 1px dashed rgba(148, 163, 184, 0.35); font: 500 0.88rem ui-monospace, Menlo, Consolas, monospace; color: var(--text); cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.graph-surface:focus { outline: 4px solid var(--amber); outline-offset: 2px; border-style: solid; border-color: var(--amber); background: rgba(250, 204, 21, 0.06); }
+.surface-key { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font: 700 0.75rem var(--font); color: var(--muted); }
+#graph-readout { overflow: hidden; text-overflow: ellipsis; }
+.explore-buttons { display: flex; gap: 6px; }
+.file-btn { cursor: pointer; }
+.file-btn:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* ---------- side panel tabs ---------- */
+.side-tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg-2); border-radius: 12px; margin-bottom: 14px; }
+.side-tab { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 8px 10px; border-radius: 9px; font: 600 0.85rem var(--font); cursor: pointer; transition: background 0.25s, color 0.25s; }
+.side-tab.active { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset; }
+.side-panel[hidden] { display: none; }
+.scene-desc p { margin: 0 0 8px; font-size: 0.88rem; line-height: 1.55; }
+.scene-objects { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.obj-chip { border: 2px solid var(--c); background: transparent; color: var(--text); border-radius: 999px; padding: 4px 10px; font: 600 0.78rem ui-monospace, Menlo, monospace; cursor: pointer; }
+.obj-chip[aria-pressed='true'] { background: color-mix(in srgb, var(--c) 30%, transparent); }
+.features, .worksheet-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 5px; }
+.worksheet-list { list-style: decimal; padding-left: 20px; }
+.worksheet-list li { font-size: 0.85rem; }
+.worksheet-list .btn { margin-left: 6px; }
+.feature { width: 100%; text-align: left; background: var(--panel-2); border: 1px solid transparent; color: var(--text); padding: 7px 10px; border-radius: 10px; font: 500 0.84rem var(--font); cursor: pointer; }
+.feature:hover { border-color: var(--line); }
+.feature.current { border-color: #ea580c; background: rgba(234, 88, 12, 0.14); }
+.profile h4 { margin: 14px 0 6px; font-size: 0.85rem; }
+.profile .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 0.84rem; }
+.concepts { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.concepts th, .concepts td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); font-weight: 500; }
+.concepts thead th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.mini-bar { display: inline-block; width: 50px; height: 6px; background: rgba(148,163,184,0.2); border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.mini-bar span { display: block; height: 100%; background: var(--mint); }
+.link { background: none; border: 0; padding: 0; color: var(--sky); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* ---------- dialogs: accessibility + shortcuts ---------- */
+dialog.wide-dialog { width: min(880px, 94vw); max-height: 90vh; overflow-y: auto; }
+.a11y-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 12px; margin: 0; }
+legend { font-weight: 700; padding: 0 6px; }
+fieldset label { margin: 10px 0; }
+fieldset.choice label { margin: 6px 0; }
+.keys-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.keys-grid table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.keys-grid caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+.keys-grid th { text-align: left; white-space: nowrap; padding: 5px 10px 5px 0; font-weight: 500; }
+.keys-grid td { padding: 5px 0; color: var(--muted); }
+@media (max-width: 760px) { .a11y-grid, .keys-grid { grid-template-columns: 1fr; } }
+
+/* ---------- focus: always clearly visible ---------- */
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.skips { position: absolute; top: 0; left: 0; z-index: 200; }
+
+/* ---------- reduce motion (user setting, same as the system setting) ---------- */
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation: none !important; transition: none !important; }
+
+/* ---------- high contrast ---------- */
+body.hc { --bg: #000; --bg-2: #000; --panel: #000; --panel-2: #111; --line: #fff; --text: #fff; --muted: #f5f5f5; --mint: #7dffb2; --sky: #9cd2ff; --amber: #ffeb3b; }
+body.hc .panel { background: #000; border: 2px solid #fff; box-shadow: none; }
+body.hc .btn, body.hc .chip, body.hc .tab, body.hc .tool { border: 2px solid #fff; background: #000; color: #fff; }
+body.hc .btn.primary { background: #ffeb3b; color: #000; border-color: #ffeb3b; box-shadow: none; }
+body.hc .msg.tutor { background: #111; border: 1px solid #fff; }
+body.hc .msg.you { background: #002b16; border: 1px solid #7dffb2; }
+body.hc .caption .unsaid { color: #bbb; }
+body.hc .board canvas { box-shadow: 0 0 0 3px #fff; }
+body.hc :focus-visible, body.hc .graph-surface:focus { outline: 4px solid #ffeb3b !important; outline-offset: 3px; }
+body.hc .feature { background: #000; border: 1px solid #fff; }
+body.hc .feature.current { background: #ffeb3b; color: #000; }
+body.hc dialog { background: #000; color: #fff; border: 2px solid #fff; }
+
 @media (max-width: 1100px) {
   body.studio { height: auto; overflow: auto; }
   .studio-grid { grid-template-columns: 1fr; }
