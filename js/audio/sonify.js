@@ -73,8 +73,10 @@ export class AudioEngine {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      const comp = this.ctx.createDynamicsCompressor();
-      this.master.connect(comp).connect(this.ctx.destination);
+      // The compressor keeps overlapping sounds from clipping. Volume comes after it,
+      // so moving the volume slider changes the loudness you actually hear.
+      this.mix = this.ctx.createDynamicsCompressor();
+      this.mix.connect(this.master).connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
     this.master.gain.value = this.s.volume;
@@ -101,7 +103,7 @@ export class AudioEngine {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(f).connect(g).connect(p).connect(this.master);
+    osc.connect(f).connect(g).connect(p).connect(this.mix);
     osc.start(t0); osc.stop(t0 + dur + 0.05);
     this.collect?.push(osc);
     return osc;
@@ -191,7 +193,7 @@ export class AudioEngine {
         if (p.pan) p.pan.linearRampToValueAtTime(fr.pan, at);
       }
       g.gain.linearRampToValueAtTime(0.0001, t0 + plan.duration + 0.05);
-      osc.connect(f).connect(g).connect(p).connect(this.master);
+      osc.connect(f).connect(g).connect(p).connect(this.mix);
       osc.start(t0); osc.stop(t0 + plan.duration + 0.1);
       nodes.push(osc);
       if (k === 0) {

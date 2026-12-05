@@ -713,13 +713,34 @@ for (const [sel, key] of Object.entries(A11Y_FIELDS)) {
     if (key === 'fmin' && a11y.fmin >= a11y.fmax - 100) a11y.fmin = a11y.fmax - 100;
     if (key === 'fmax' && a11y.fmax <= a11y.fmin + 100) a11y.fmax = a11y.fmin + 100;
     applyA11y(); syncA11yForm(); saveA11y();
+    previewSetting(key);
     if (key === 'sr') { renderProgress(); announce(a11y.sr ? 'Screen reader mode on. The tutor will speak through your screen reader.' : 'Screen reader mode off. The tutor will use its own voice.'); }
   });
 }
-$('#a-test-sound').addEventListener('click', () => {
+function playTestSweep() {
   const o = scene.active?.kind === 'function' ? scene.active : createFunction('x^2 - 4');
   audio.sweep([o]);
-});
+}
+// Each sound setting plays a short sample once the slider settles, so the change can be heard right away.
+let previewTimer = 0;
+function previewSetting(key) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    const side = a11y.stereo ? a11y.stereoWidth : 0;
+    switch (key) {
+      case 'volume': audio.tone({ freq: Math.sqrt(a11y.fmin * a11y.fmax), dur: 0.35 }); break;
+      case 'fmin': audio.tone({ freq: a11y.fmin, dur: 0.4 }); break;
+      case 'fmax': audio.tone({ freq: a11y.fmax, dur: 0.4 }); break;
+      case 'stereo': case 'stereoWidth':
+        audio.tone({ freq: 520, pan: -side, dur: 0.25 }); audio.tone({ freq: 520, pan: side, dur: 0.25, at: 0.35 }); break;
+      case 'cues': if (a11y.cues) { audio.cue('root'); audio.cue('vertex', 0, 0.4); } break;
+      case 'sweepSeconds': playTestSweep(); break;
+      case 'steps': announce(`Arrow keys now move ${a11y.steps} steps across the graph.`); break;
+      default: break;
+    }
+  }, 250);
+}
+$('#a-test-sound').addEventListener('click', playTestSweep);
 $('#a-haptics-test').addEventListener('click', () => haptics.connected().forEach((d) => d.play([120, 80, 120])));
 $('#btn-a11y').addEventListener('click', () => { syncA11yForm(); $('#a11y').showModal(); });
 $('#btn-keys').addEventListener('click', () => $('#keys').showModal());
