@@ -42,7 +42,7 @@ function drawGraphs(c, fns, active, k, ink, contrast) {
   const Y = (y) => PLOT.bottom - ((y - v.ymin) / (v.ymax - v.ymin)) * (PLOT.bottom - PLOT.top);
 
   // Title: every equation in its own color.
-  c.font = `600 ${Math.round(24 * Math.min(k, 1.3))}px Inter, system-ui, sans-serif`;
+  c.font = `600 ${Math.round(24 * Math.min(k, 1.3))}px 'Atkinson Hyperlegible', system-ui, sans-serif`;
   let tx = 36;
   for (const f of fns) {
     const label = `${f.name}(x) = ${f.text}`;
@@ -57,7 +57,7 @@ function drawGraphs(c, fns, active, k, ink, contrast) {
   c.lineWidth = 1;
   c.strokeStyle = contrast ? 'rgba(0,0,0,0.25)' : 'rgba(31,41,55,0.10)';
   c.fillStyle = contrast ? '#000' : '#6b7280';
-  c.font = `${Math.round(15 * k)}px Inter, system-ui, sans-serif`;
+  c.font = `${Math.round(15 * k)}px 'Atkinson Hyperlegible', system-ui, sans-serif`;
   for (let x = Math.ceil(v.xmin / sx) * sx; x <= v.xmax + 1e-9; x += sx) {
     c.beginPath(); c.moveTo(X(x), PLOT.top); c.lineTo(X(x), PLOT.bottom); c.stroke();
     if (Math.abs(x) > 1e-9) c.fillText(fmt(x), X(x) - 6, Math.min(PLOT.bottom + 20 * k, Math.max(PLOT.top + 16, Y(0) + 18 * k)));
@@ -120,7 +120,7 @@ function drawGraphs(c, fns, active, k, ink, contrast) {
       c.fillStyle = '#ea580c'; c.strokeStyle = '#fff'; c.lineWidth = 3;
       c.beginPath(); c.arc(X(cx), Y(y), 9 * k, 0, Math.PI * 2); c.fill(); c.stroke();
     }
-    c.font = `700 ${Math.round(20 * k)}px Inter, system-ui, sans-serif`;
+    c.font = `700 ${Math.round(20 * k)}px 'Atkinson Hyperlegible', system-ui, sans-serif`;
     const w = c.measureText(label).width + 20, h = 32 * k;
     const lx = Math.min(PLOT.right - w, Math.max(PLOT.left, X(cx) + 14));
     const ly = Number.isFinite(y) ? Math.min(PLOT.bottom - h, Math.max(PLOT.top, Y(Math.max(v.ymin, Math.min(v.ymax, y))) - h - 14)) : PLOT.top;
@@ -140,7 +140,7 @@ function drawShape(c, s, k, ink) {
   const oy = PLOT.bottom - ((PLOT.bottom - PLOT.top) - h * scale) / 2 + b.ymin * scale;
   const P = (p) => [ox + p.x * scale, oy - p.y * scale];
 
-  c.font = `600 ${Math.round(24 * Math.min(k, 1.3))}px Inter, system-ui, sans-serif`;
+  c.font = `600 ${Math.round(24 * Math.min(k, 1.3))}px 'Atkinson Hyperlegible', system-ui, sans-serif`;
   c.fillStyle = ink;
   c.fillText(`${cap(s.classification.split(':')[0].replace(/^an? /, ''))} · perimeter ${fmt(s.perimeter)} · area ${fmt(s.area)}`, 36, 50);
 
@@ -156,7 +156,7 @@ function drawShape(c, s, k, ink) {
     c.strokeStyle = '#2563eb'; c.lineWidth = 4 * k;
     c.beginPath(); c.arc(cx, cy, s.r * scale, 0, Math.PI * 2); c.stroke();
     c.setLineDash([6, 6]); c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + s.r * scale, cy); c.stroke(); c.setLineDash([]);
-    c.fillStyle = ink; c.font = `${Math.round(20 * k)}px Inter, sans-serif`;
+    c.fillStyle = ink; c.font = `${Math.round(20 * k)}px 'Atkinson Hyperlegible', sans-serif`;
     c.fillText(`r = ${fmt(s.r)}`, cx + (s.r * scale) / 2 - 20, cy - 10);
     s.vertices.forEach((v, i) => dot(c, P(v), i === focus.index, k));
     return;
@@ -171,7 +171,7 @@ function drawShape(c, s, k, ink) {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     const [cx, cy] = centroid(s.vertices.map(P));
     const dx = mx - cx, dy = my - cy, L = Math.hypot(dx, dy) || 1;
-    c.fillStyle = on ? '#ea580c' : ink; c.font = `${on ? 700 : 500} ${Math.round(19 * k)}px Inter, sans-serif`;
+    c.fillStyle = on ? '#ea580c' : ink; c.font = `${on ? 700 : 500} ${Math.round(19 * k)}px 'Atkinson Hyperlegible', sans-serif`;
     const t = fmt(e.length);
     c.fillText(t, mx + (dx / L) * 26 * k - c.measureText(t).width / 2, my + (dy / L) * 26 * k + 6);
   });
@@ -182,9 +182,9 @@ function drawShape(c, s, k, ink) {
     dot(c, p, on, k);
     const [cx, cy] = centroid(s.vertices.map(P));
     const dx = p[0] - cx, dy = p[1] - cy, L = Math.hypot(dx, dy) || 1;
-    c.fillStyle = on ? '#ea580c' : ink; c.font = `700 ${Math.round(22 * k)}px Inter, sans-serif`;
+    c.fillStyle = on ? '#ea580c' : ink; c.font = `700 ${Math.round(22 * k)}px 'Atkinson Hyperlegible', sans-serif`;
     c.fillText(v.label, p[0] + (dx / L) * 24 * k - 7, p[1] + (dy / L) * 24 * k + 8);
-    c.font = `${Math.round(15 * k)}px Inter, sans-serif`; c.fillStyle = '#7c3aed';
+    c.font = `${Math.round(15 * k)}px 'Atkinson Hyperlegible', sans-serif`; c.fillStyle = '#7c3aed';
     c.fillText(`${fmt(v.angle, 1)}°`, p[0] - (dx / L) * 44 * k - 14, p[1] - (dy / L) * 44 * k + 5);
   });
 }

@@ -164,10 +164,10 @@ export class Tutor {
     const rec = this.progress.recommend();
     let msg;
     if (ov.total === 0) {
-      msg = `Hi${name}! I'm your math tutor. Talk to me or type, and cut in any time. We can graph functions and explore them by sound: higher pitch means higher on the graph. Press G to jump into the graph explorer, or question mark to hear every shortcut. Want to start with the parabola lesson, where you'll find a graph's vertex and roots by ear?`;
+      msg = `Hi${name}! I'm your math tutor. On a graph, higher pitch means higher up. Want to start with the parabola lesson?`;
       this.board.clear();
-      this.board.run([{ t: 'title', text: 'Math you can hear' }, { t: 'para', text: 'Try saying or typing:', size: 26 },
-        { t: 'bullets', items: ['"Start the parabola lesson"', '"Graph y equals x squared minus 4"', '"Go to the vertex"  ·  "What\'s the slope here?"', '"Draw a right triangle with legs 3 and 4"', '"How am I doing?"'], size: 25 }]);
+      this.board.run([{ t: 'title', text: 'Math you can hear' }, { t: 'para', text: 'Try saying:', size: 26 },
+        { t: 'bullets', items: ['"Start the parabola lesson"', '"Graph y equals x squared minus 4"', '"Draw a right triangle with legs 3 and 4"'], size: 25 }]);
       return this.offer(msg, () => this.startGuided());
     }
     msg = `Welcome back${name}! You're ${STATUS_LABEL[ov.status].toLowerCase()} overall. `;

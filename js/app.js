@@ -58,7 +58,7 @@ function toast(message, { type = 'warn', timeout = 0, action } = {}) {
   el.className = `toast ${type}`;
   el.dataset.key = `${type}:${message.slice(0, 20)}`;
   el.setAttribute('role', type === 'warn' ? 'alert' : 'status');
-  el.innerHTML = `<span class="toast-icon" aria-hidden="true">${type === 'warn' ? '⚠️' : 'ℹ️'}</span><span class="toast-msg">${esc(message)}</span>`;
+  el.innerHTML = `<span class="toast-icon" aria-hidden="true">${type === 'warn' ? '!' : 'i'}</span><span class="toast-msg">${esc(message)}</span>`;
   if (action) {
     const b = document.createElement('button');
     b.className = 'btn small'; b.textContent = action.label;
@@ -83,7 +83,7 @@ const MIC_WARNINGS = {
   nomic: 'No microphone was found. Plug one in or turn it on in your system settings, then try again. You can also type below.',
   denied: 'Microphone access is blocked. Click the lock icon in the address bar, allow the microphone, then try again. You can also type below.',
   busy: 'Your microphone is being used by another app. Close that app and try again, or type below.',
-  lost: 'Your microphone was disconnected. Reconnect it and press Start talking, or type below.',
+  lost: 'Your microphone was disconnected. Reconnect it and press Talk, or type below.',
   network: "Voice recognition lost its connection. Check your internet. You can keep typing in the meantime.",
 };
 const typeInstead = { label: 'Type instead', run: () => { const i = $('#chat-input'); i.focus(); i.classList.add('pulse'); setTimeout(() => i.classList.remove('pulse'), 1600); } };
@@ -104,11 +104,11 @@ function addMessage(who, text) {
 /* ================= voice + orb ================= */
 const orb = $('#orb');
 const STATE_TEXT = {
-  off: 'Tap the orb or press <kbd>M</kbd> to talk',
+  off: 'Press <kbd>M</kbd> to talk',
   listening: 'Listening…',
   hearing: 'Hearing you…',
   thinking: 'Thinking…',
-  speaking: 'Speaking · just start talking to cut in',
+  speaking: 'Speaking',
 };
 let speakingPulse = 0;
 let captionText = '';
@@ -123,7 +123,7 @@ const voice = new Voice({
     const pill = $('#pill-mic');
     pill.className = `pill ${voice.listening ? 'on' : ''} ${state === 'speaking' ? 'busy' : ''}`;
     pill.lastChild.textContent = voice.listening ? { listening: 'Listening', hearing: 'Hearing you', thinking: 'Thinking', speaking: 'Tutor speaking' }[state] || 'Listening' : 'Mic off';
-    $('#btn-mic').innerHTML = voice.listening ? '⏹️ Stop talking' : '🎙️ Start talking';
+    $('#btn-mic').innerHTML = voice.listening ? 'Stop talking' : 'Talk';
     $('#btn-mic').classList.toggle('primary', !voice.listening);
     if (state !== 'hearing') $('#interim').textContent = '';
   },
@@ -226,11 +226,11 @@ async function toggleMic() {
   if (micStarting) return;
   if (voice.listening) { voice.stop(); audio.earcon('listen-off'); return; }
   micStarting = true;
-  $('#btn-mic').innerHTML = '⏳ Starting…';
+  $('#btn-mic').innerHTML = 'Starting…';
   const ok = await voice.start();
   micStarting = false;
   if (!ok) {
-    $('#btn-mic').innerHTML = '🎙️ Start talking';
+    $('#btn-mic').innerHTML = 'Talk';
     $('#btn-mic').classList.add('primary');
     voice.setState(voice.speaking ? 'speaking' : 'off');
     return;
@@ -257,7 +257,7 @@ const screen = new ScreenWatcher($('#screen-video'), {
 function setScreenUI(on) {
   $('#pill-screen').className = `pill ${on ? 'on' : ''}`;
   $('#pill-screen').lastChild.textContent = on ? 'Screen shared' : 'Screen off';
-  $('#btn-screen').innerHTML = on ? '⏹️ Stop sharing' : '🖥️ Share screen';
+  $('#btn-screen').innerHTML = on ? 'Stop sharing' : 'Share screen';
   $('#screen-empty').hidden = on;
   $('#btn-read').disabled = !on;
   $('#btn-snap').disabled = !on;
@@ -408,27 +408,25 @@ function drawChart(id) {
   const n = Math.max(10, hist.length + 2);
   const X = (i) => P + (i / n) * (W - P - 12), Y = (v) => H - P - v * (H - P - 14);
   c.clearRect(0, 0, W, H);
-  c.font = '18px Inter, system-ui, sans-serif';
-  c.fillStyle = '#8b97ad';
-  c.strokeStyle = 'rgba(148,163,184,0.14)';
+  c.font = "18px 'Atkinson Hyperlegible', system-ui, sans-serif";
+  c.fillStyle = '#b3bcb0';
+  c.strokeStyle = 'rgba(239,236,226,0.14)';
   c.lineWidth = 1;
   for (const v of [0, 0.5, 1]) { c.beginPath(); c.moveTo(P, Y(v)); c.lineTo(W - 12, Y(v)); c.stroke(); c.fillText(`${v * 100}`, 2, Y(v) + 6); }
   c.fillText('problems →', W - 120, H - 6);
-  c.setLineDash([2, 6]); c.strokeStyle = '#facc15'; c.lineWidth = 2;
+  c.setLineDash([2, 6]); c.strokeStyle = '#f2c94c'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(P, Y(MASTERY)); c.lineTo(W - 12, Y(MASTERY)); c.stroke();
-  c.setLineDash([8, 6]); c.strokeStyle = '#94a3b8'; c.lineWidth = 3;
+  c.setLineDash([8, 6]); c.strokeStyle = '#b3bcb0'; c.lineWidth = 3;
   c.beginPath();
   for (let i = 0; i <= n; i++) { const x = X(i), y = Y(expectedMastery(i)); i ? c.lineTo(x, y) : c.moveTo(x, y); }
   c.stroke();
   c.setLineDash([]);
   const pts = [0.2, ...hist];
-  const grad = c.createLinearGradient(0, 0, W, 0);
-  grad.addColorStop(0, '#34d399'); grad.addColorStop(1, '#60a5fa');
-  c.strokeStyle = grad; c.lineWidth = 4;
+  c.strokeStyle = '#9cc9e3'; c.lineWidth = 4;
   c.beginPath();
   pts.forEach((v, i) => { const x = X(i), y = Y(v); i ? c.lineTo(x, y) : c.moveTo(x, y); });
   c.stroke();
-  c.fillStyle = '#34d399';
+  c.fillStyle = '#9cc9e3';
   pts.forEach((v, i) => { c.beginPath(); c.arc(X(i), Y(v), 4.5, 0, Math.PI * 2); c.fill(); });
 }
 
